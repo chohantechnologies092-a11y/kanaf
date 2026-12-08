@@ -522,7 +522,7 @@ export const DEFAULT_ROLES: CustomRole[] = [
       canApplyCustomDiscount: true,
       canVoidInvoice: false,
       canProcessReturns: false,
-      canStartCloseShift: false,
+      canStartCloseShift: true,
       canModifyMenuPrices: true,
       posCanDineIn: true,
       posCanTakeaway: true,
@@ -1071,7 +1071,7 @@ export const useRoleStore = create<RoleState>()(
       },
     }),
     {
-      name: 'kanaf-roles-permissions-v2',
+      name: 'kanaf-roles-permissions-v3',
       storage: appStorage,
       version: 6,
       // v6: default Manager & Floor Manager to View-Only on Floor Command (canAddTables/canEditTables/canDeleteTables = false) controllable via Settings.
