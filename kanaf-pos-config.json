@@ -1,0 +1,15 @@
+{
+  "restaurantName": "KANAF",
+  "serverUrl": "http://localhost:5055",
+  "defaultStation": "login",
+  "autoStartHub": true,
+  "kioskPrinting": true,
+  "autoLaunchApp": true,
+  "autoStartOnBoot": false,
+  "printers": {
+    "pos": { "mode": "windows", "printerName": "POS-80", "description": "Main PC USB POS Receipt Printer" },
+    "kitchen": { "mode": "network", "host": "", "port": 9100, "description": "Kitchen LAN Thermal Printer" },
+    "coffee": { "mode": "network", "host": "", "port": 9100, "description": "Coffee Bar LAN Thermal Printer" },
+    "fryer": { "mode": "network", "host": "", "port": 9100, "description": "Fryer Bar LAN Thermal Printer" }
+  }
+}
