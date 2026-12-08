@@ -951,7 +951,7 @@ export default function WelcomeScreen({ forceLogin = false }: { forceLogin?: boo
                         </View>
                       </View>
 
-                      {/* Title Header with Sultan Brand Logo */}
+                      {/* Title Header with Kanaf Brand Logo */}
                       <View style={styles.loginHeader}>
                         <View style={{ alignItems: 'center', marginBottom: 12 }}>
                           <SultanLogo size="md" width={78} height={78} />

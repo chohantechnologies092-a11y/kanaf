@@ -1788,7 +1788,7 @@ export default function SupplierLedgerScreen({ backRoute = '/admin/suppliers' }:
                 <Text style={styles.receiptDivider}>================================================</Text>
 
                 <Text style={styles.receiptFooter}>
-                  Authorized Accounts Officer • Sultan Bar B Q Management System
+                  Authorized Accounts Officer • Kanaf Bar B Q Management System
                 </Text>
               </View>
             )}

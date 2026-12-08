@@ -178,7 +178,7 @@ export default function ManagerLayout() {
         <SultanLogo size="md" width={68} height={68} />
         <ActivityIndicator size="small" color="#E8CFAF" style={{ marginTop: 18 }} />
         <Text style={{ color: '#E8CFAF', marginTop: 12, fontSize: 12, fontWeight: '700', letterSpacing: 0.8 }}>
-          LOADING SULTAN MANAGER...
+          LOADING KANAF MANAGER...
         </Text>
       </View>
     );
@@ -280,7 +280,7 @@ export default function ManagerLayout() {
 
         {/* 2. Main Workspace (Top Bar + Screen Stack) */}
         <View style={styles.workspaceArea}>
-          {/* Top Royal Sultan Header Bar */}
+          {/* Top Royal Kanaf Header Bar */}
           <View style={styles.desktopTopBar}>
             <View style={styles.topBarLeft}>
               {/* Sidebar Toggle Button at Top Nav */}
@@ -300,7 +300,7 @@ export default function ManagerLayout() {
 
               <View style={styles.topBarDivider} />
 
-              {/* Sultan Brand Title (Clean, elegant text without redundant duplicate logo) */}
+              {/* Kanaf Brand Title (Clean, elegant text without redundant duplicate logo) */}
               {width >= 1040 && (
                 <>
                   <View style={styles.topBrandTitleCapsule}>
@@ -410,7 +410,7 @@ export default function ManagerLayout() {
           <View style={styles.mobileLogoBox}>
             <SultanLogo size="xs" width={20} height={20} style={{ marginRight: 6 }} />
             <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
-              {currentItem ? currentItem.label.toUpperCase() : `SULTAN ${roleName?.toUpperCase() || 'MANAGER'}`}
+              {currentItem ? currentItem.label.toUpperCase() : `KANAF ${roleName?.toUpperCase() || 'MANAGER'}`}
             </Text>
           </View>
           {width >= 420 && (

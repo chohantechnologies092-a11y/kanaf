@@ -72,7 +72,7 @@ const LIGHT = {
 // Quick 1-Tap Breakage Presets for Fast Floor Reporting
 const QUICK_PRESETS = [
   { name: 'Water Goblet Glass (350ml)', cat: 'Glassware & Tumblers' as DamageCategory, cost: 420, icon: 'wine-outline' },
-  { name: 'Sultan Royal Gold Rim Plate 11"', cat: 'Crockery (Plates & Bowls)' as DamageCategory, cost: 950, icon: 'disc-outline' },
+  { name: 'Kanaf Royal Gold Rim Plate 11"', cat: 'Crockery (Plates & Bowls)' as DamageCategory, cost: 950, icon: 'disc-outline' },
   { name: 'Clay Biryani Handi (1kg)', cat: 'Clayware & Specialty Pots' as DamageCategory, cost: 650, icon: 'restaurant-outline' },
   { name: 'Tea Cup & Saucer Gold Rim', cat: 'Crockery (Plates & Bowls)' as DamageCategory, cost: 400, icon: 'cafe-outline' },
   { name: 'Mint Margarita Stem Glass', cat: 'Glassware & Tumblers' as DamageCategory, cost: 550, icon: 'beer-outline' },
@@ -1060,7 +1060,7 @@ export default function DamageControlScreen({
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="e.g. Sultan Royal Gold Rim Dinner Plate 11 inch"
+                  placeholder="e.g. Kanaf Royal Gold Rim Dinner Plate 11 inch"
                   placeholderTextColor={LIGHT.textDim}
                   value={formItemName}
                   onChangeText={setFormItemName}

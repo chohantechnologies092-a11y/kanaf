@@ -27,9 +27,9 @@ const COLOR_PRESETS = [
   { name: 'Emerald', value: '#2E7D32' },
   { name: 'Royal Blue', value: '#1976D2' },
   { name: 'Regal Purple', value: '#6A1B9A' },
-  { name: 'Sultan Gold', value: '#C8A984' },
+  { name: 'Kanaf Gold', value: '#C8A984' },
   { name: 'Sunset Amber', value: '#E65100' },
-  { name: 'Sultan Burgundy', value: '#4a121a' },
+  { name: 'Kanaf Burgundy', value: '#4a121a' },
   { name: 'Crimson Red', value: '#C0392B' },
   { name: 'Slate Teal', value: '#00897B' },
 ];

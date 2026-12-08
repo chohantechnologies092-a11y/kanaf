@@ -358,7 +358,7 @@ export default function RecipeManagerScreen({ backRoute = '/admin/dashboard' }: 
                   Alert.alert(
                     res.recipesAdded > 0 ? 'Recipes Seeded' : 'Notice',
                     res.recipesAdded > 0
-                      ? `Successfully seeded ${res.recipesAdded} Sultan recipes and ${res.ingredientsAdded} ingredients with precise gram weights!`
+                      ? `Successfully seeded ${res.recipesAdded} Kanaf recipes and ${res.ingredientsAdded} ingredients with precise gram weights!`
                       : 'All starter recipes already exist in the database.'
                   );
                 }}

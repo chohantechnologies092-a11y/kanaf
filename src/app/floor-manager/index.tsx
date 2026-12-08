@@ -663,7 +663,7 @@ export default function FloorManagerScreen() {
               </View>
             </View>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
-              <Text style={{ color: '#0F766E', fontWeight: '800' }}>{user?.name || 'Manager'}</Text>Sultan Royal Ops
+              <Text style={{ color: '#0F766E', fontWeight: '800' }}>{user?.name || 'Manager'}</Text>Kanaf Royal Ops
             </Text>
           </View>
         </View>

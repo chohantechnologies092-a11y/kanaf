@@ -29,7 +29,7 @@ function isPrivateLanUrl(url: string): boolean {
 
 /**
  * Returns true if the URL does not belong to Kanaf or points to a dead/temporary host
- * (prevents stale localhost localStorage from unrelated POS projects from leaking into Sultan QR codes).
+ * (prevents stale localhost localStorage from unrelated POS projects from leaking into Kanaf QR codes).
  */
 export function isBlockedForeignUrl(url: string): boolean {
   const clean = url.trim().toLowerCase();
@@ -179,7 +179,7 @@ export async function generateTableQrCode(
       margin: 1,
       width: 320,
       color: {
-        dark: '#3A0F12', // Sultan Executive Royal Burgundy
+        dark: '#3A0F12', // Kanaf Executive Royal Burgundy
         light: '#FFFFFF',
       },
     });
@@ -207,7 +207,7 @@ export function printTableStandeeHtml(
     <html>
     <head>
       <meta charset="utf-8" />
-      <title>Sultan Table Standee - ${table.name}</title>
+      <title>Kanaf Table Standee - ${table.name}</title>
       <style>
         @page {
           size: 4in 6in;
@@ -385,7 +385,7 @@ export function printTableStandeeHtml(
 export function buildTablesStandeesHtml(
   tablesList: { id: string; name: string; floor?: string; seats?: number; zone?: string; seatingType?: string }[],
   qrMap: Record<string, string>,
-  docTitle = 'Sultan Table QR Standees'
+  docTitle = 'Kanaf Table QR Standees'
 ): string {
   const cardsHtml = tablesList.map(table => {
     const qrDataUrl = qrMap[table.id] || '';
@@ -559,7 +559,7 @@ export function printAllTablesStandeesHtml(
   qrMap: Record<string, string>
 ) {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-  const html = buildTablesStandeesHtml(tablesList, qrMap, 'Sultan All Tables QR Standees');
+  const html = buildTablesStandeesHtml(tablesList, qrMap, 'Kanaf All Tables QR Standees');
 
   let iframe = document.getElementById('table-qr-print-frame') as HTMLIFrameElement | null;
   if (!iframe) {
@@ -590,7 +590,7 @@ export function printAllTablesStandeesHtml(
 
 /**
  * Generates and downloads a real PDF file (.pdf) containing the selected table QR standees
- * via the Sultan Central Hub (/api/reports/export-pdf), with automatic fallback to print-to-PDF.
+ * via the Kanaf Central Hub (/api/reports/export-pdf), with automatic fallback to print-to-PDF.
  */
 export async function downloadTablesStandeesPdf(
   tablesList: { id: string; name: string; floor?: string; seats?: number; zone?: string; seatingType?: string }[],

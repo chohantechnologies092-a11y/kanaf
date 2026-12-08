@@ -699,7 +699,7 @@ export default function TablesBlueprintScreen({
       return notify('Access Denied', 'You do not have permission to add tables.');
     }
     const msg =
-      'Auto-generate standard Sultan 5-Floor seating layout (Ground, 1st, 2nd Banquet, 3rd VIP Lounge, and Rooftop BBQ)? Existing tables will be preserved.';
+      'Auto-generate standard Kanaf 5-Floor seating layout (Ground, 1st, 2nd Banquet, 3rd VIP Lounge, and Rooftop BBQ)? Existing tables will be preserved.';
     confirmAction('5-Floor Auto-Generator', msg, 'Auto-Generate', () => {
       let created = 0;
       FLOOR_TEMPLATE.forEach((f) => {
@@ -723,8 +723,8 @@ export default function TablesBlueprintScreen({
       notify(
         '5-Floor Auto-Generator',
         created > 0
-          ? `Successfully created ${created} tables across the Sultan 5-floor layout.`
-          : 'All 5 Sultan floors already have seating units configured.'
+          ? `Successfully created ${created} tables across the Kanaf 5-floor layout.`
+          : 'All 5 Kanaf floors already have seating units configured.'
       );
     });
   };

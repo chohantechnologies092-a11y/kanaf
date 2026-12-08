@@ -148,7 +148,7 @@ export default function CustomerDisplayScreen() {
 
   const isPaid = state.status === 'paid';
   // Mirror POS ONLY when cart has items and not in paid celebration!
-  // When cart is empty or after payment, show the Sultan logo animation screen!
+  // When cart is empty or after payment, show the Kanaf logo animation screen!
   const isShowingPos = state.cart && state.cart.length > 0 && !isPaid;
 
   const formattedDate = currentTime.toLocaleDateString('en-GB', {
@@ -552,7 +552,7 @@ export default function CustomerDisplayScreen() {
       ) : (
         /* --------------------------------------------------------
            STATE C: SPLASH SCREEN STYLE IDLE ANIMATION
-           Display Sultan Logo + Official Slogan: "    "
+           Display Kanaf Logo + Official Slogan: "    "
            -------------------------------------------------------- */
         <View
           style={[
@@ -576,7 +576,7 @@ export default function CustomerDisplayScreen() {
             pointerEvents="none"
           />
 
-          {/* Sultan Royal Logo Animation Centerpiece with Rotating Golden Circular Ribbon */}
+          {/* Kanaf Royal Logo Animation Centerpiece with Rotating Golden Circular Ribbon */}
           <View
             style={[
               styles.logoClipWrapper,
@@ -659,7 +659,7 @@ export default function CustomerDisplayScreen() {
                       fill="url(#sultanGoldGrad)"
                     >
                       <textPath href="#sultanCirclePath" startOffset="0%">
-                        ★ KANAF ★ JAHAN HAR MEHMAN HAI SULTAN ★ KANAF ★ JAHAN HAR MEHMAN HAI SULTAN ★
+                        ★ KANAF ★ JAHAN HAR MEHMAN HAI KANAF ★ KANAF ★ JAHAN HAR MEHMAN HAI KANAF ★
                       </textPath>
                     </text>
                   </g>
@@ -753,7 +753,7 @@ export default function CustomerDisplayScreen() {
                 },
               ]}
             >
-              JAHAN HAR MEHMAN HAI SULTAN
+              JAHAN HAR MEHMAN HAI KANAF
             </Text>
 
             {/* Brand Sub-title */}

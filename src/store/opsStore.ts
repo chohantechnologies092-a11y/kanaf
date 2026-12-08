@@ -296,7 +296,7 @@ export const DEFAULT_STORAGE_ZONES: StorageZone[] = [
   { id: 'sz-freezer-2', name: 'Deep Freezer #2 (Poultry)', urduName: ' ', type: 'freezer', description: 'Chicken, fish, fries & frozen items', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
   { id: 'sz-dry-a', name: 'Dry Ration Store - Shelf A', urduName: '   ', type: 'main_store', description: 'Rice, flour, grains, pulses & cooking oil', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
   { id: 'sz-dry-b', name: 'Dry Ration Store - Shelf B', urduName: '   ', type: 'main_store', description: 'Canned goods, sauces, pastes & bakery supplies', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-spices', name: 'Spice & Masala Rack', urduName: ' ', type: 'kitchen', description: 'Whole spices, Sultan special masalas & dry herbs', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
+  { id: 'sz-spices', name: 'Spice & Masala Rack', urduName: ' ', type: 'kitchen', description: 'Whole spices, Kanaf special masalas & dry herbs', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
   { id: 'sz-bev-cold', name: 'Beverage Cold Room', urduName: '  ', type: 'cold_room', description: 'Bulk cold drink crates before floor chiller refill', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
   { id: 'sz-packaging', name: 'Packaging Store', urduName: ' ', type: 'packaging', description: 'Takeaway boxes, bags, foil, napkins & disposables', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
 ];
@@ -3047,7 +3047,7 @@ export const useOpsStore = create<OpsState>()(
             next.inventoryCategories = mergedCats;
           }
 
-          // Guarantee official 19 Sultan categories & 124 catalog items survive stale remote sync packets
+          // Guarantee official 19 Kanaf categories & 124 catalog items survive stale remote sync packets
           const ensured = ensureOfficialSultanCatalog(
             next.inventory ?? state.inventory,
             next.inventoryCategories ?? state.inventoryCategories,
@@ -3181,7 +3181,7 @@ export const useOpsStore = create<OpsState>()(
           state.chillerHandovers = (state.chillerHandovers || []).filter((h) => h && !isLegacyId(h.itemId));
           state.dummyPurgeVersion = 3;
         }
-        // Seed Official Sultan 19 Categories & 124 Inventory Items (non-destructive additive merge + live setState)
+        // Seed Official Kanaf 19 Categories & 124 Inventory Items (non-destructive additive merge + live setState)
         if (state && ((state.catalogSeedVersion || 0) < 2 || (state.inventory || []).length < 50)) {
           const delInvSet = new Set(Array.isArray(state.deletedInventoryIds) ? state.deletedInventoryIds : []);
           const ensured = ensureOfficialSultanCatalog(

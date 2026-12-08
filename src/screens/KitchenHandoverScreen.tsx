@@ -261,7 +261,7 @@ export default function KitchenHandoverScreen({ backRoute = '/admin/dashboard' }
     const res = seedKitchenStarter();
     showAlert(
       'Starter Recipes Loaded',
-      `Sultan menu recipes seeded:\n• ${res.recipesAdded} recipes created\n• ${res.ingredientsAdded} raw materials ensured in store inventory.`
+      `Kanaf menu recipes seeded:\n• ${res.recipesAdded} recipes created\n• ${res.ingredientsAdded} raw materials ensured in store inventory.`
     );
   };
 
@@ -469,9 +469,9 @@ export default function KitchenHandoverScreen({ backRoute = '/admin/dashboard' }
         {recipes.length === 0 && (
           <View style={styles.seedBanner}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.seedBannerTitle}>Sultan Starter Recipes Ready</Text>
+              <Text style={styles.seedBannerTitle}>Kanaf Starter Recipes Ready</Text>
               <Text style={styles.seedBannerSub}>
-                Load standard gram-per-portion recipes for Sultan Kebab, Chicken Karahi, Hummus, Kunafa, Fajita Pizza, and Mint Margarita with 1 tap.
+                Load standard gram-per-portion recipes for Kanaf Kebab, Chicken Karahi, Hummus, Kunafa, Fajita Pizza, and Mint Margarita with 1 tap.
               </Text>
             </View>
             <TouchableOpacity style={styles.seedBtn} onPress={handleSeedStarter} activeOpacity={0.85}>

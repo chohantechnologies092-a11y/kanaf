@@ -1167,7 +1167,7 @@ export default function KitchenDisplayScreen() {
             </View>
             <View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Text style={[styles.navTitle, isMobile && { fontSize: 16 }]}>SULTAN KITCHEN KDS</Text>
+                <Text style={[styles.navTitle, isMobile && { fontSize: 16 }]}>KANAF KITCHEN KDS</Text>
                 <View style={styles.liveIndicator}>
                   <View style={styles.livePulseDot} />
                   <Text style={styles.liveIndicatorText}>LIVE</Text>

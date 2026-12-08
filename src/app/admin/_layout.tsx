@@ -257,7 +257,7 @@ export default function AdminLayout() {
         <SultanLogo size="md" width={68} height={68} />
         <ActivityIndicator size="small" color="#E8CFAF" style={{ marginTop: 18 }} />
         <Text style={{ color: '#E8CFAF', marginTop: 12, fontSize: 12, fontWeight: '700', letterSpacing: 0.8 }}>
-          LOADING SULTAN ADMIN...
+          LOADING KANAF ADMIN...
         </Text>
       </View>
     );
@@ -360,7 +360,7 @@ export default function AdminLayout() {
 
         {/* 2. Main Workspace (Top Bar + Screen Stack) */}
         <View style={styles.workspaceArea}>
-          {/* Top Royal Sultan Header Bar */}
+          {/* Top Royal Kanaf Header Bar */}
           <View style={styles.desktopTopBar}>
             <View style={styles.topBarLeft}>
               {/* Sidebar Toggle Button at Top Nav */}
@@ -380,7 +380,7 @@ export default function AdminLayout() {
 
               <View style={styles.topBarDivider} />
 
-              {/* Sultan Brand Title (Clean, elegant text without redundant duplicate logo) */}
+              {/* Kanaf Brand Title (Clean, elegant text without redundant duplicate logo) */}
               {width >= 1040 && (
                 <>
                   <View style={styles.topBrandTitleCapsule}>
@@ -420,7 +420,7 @@ export default function AdminLayout() {
               )}
               <SyncStatusBadge compact={width < 1024} />
 
-              {/* Fast POS Shortcut - Glowing Sultan Gold */}
+              {/* Fast POS Shortcut - Glowing Kanaf Gold */}
               {can('canAccessPOS') && systemSettings.enablePosModule !== false && (
                 <TouchableOpacity
                   style={[styles.headerPosBtn, isTablet && { paddingHorizontal: 10, paddingVertical: 6 }]}
@@ -626,7 +626,7 @@ export default function AdminLayout() {
           <View style={styles.mobileLogoBox}>
             <SultanLogo size="xs" width={20} height={20} style={{ marginRight: 6 }} />
             <Text style={styles.mobileHeaderTitle} numberOfLines={1}>
-              {currentItem ? currentItem.label.toUpperCase() : 'SULTAN ADMIN'}
+              {currentItem ? currentItem.label.toUpperCase() : 'KANAF ADMIN'}
             </Text>
           </View>
         </View>

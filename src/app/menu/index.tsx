@@ -747,7 +747,7 @@ export default function CustomerMenuScreen() {
     if (lower.includes('deal') || lower.includes('combo') || lower.includes('family')) {
       return 'Exclusive Value Feasts & Combos';
     }
-    return 'Authentic Sultan Specialties';
+    return 'Authentic Kanaf Specialties';
   };
 
   // Categories List & Live Counts (syncs cleanly with Search & Quick Discovery Filters)
@@ -1281,7 +1281,7 @@ export default function CustomerMenuScreen() {
 
         const cloudSubmitted = await submitCloudOnlineOrder(formattedOnlineOrder);
         if (!cloudSubmitted && isCloudGuest) {
-          throw new Error('Could not connect to Sultan Cloud Server. Please check your mobile internet and try again.');
+          throw new Error('Could not connect to Kanaf Cloud Server. Please check your mobile internet and try again.');
         }
 
         createdOrder = {
@@ -1352,7 +1352,7 @@ export default function CustomerMenuScreen() {
           step: 1,
           percent: '20%',
           label: 'Order Received',
-          desc: 'Sent to Sultan Front Desk',
+          desc: 'Sent to Kanaf Front Desk',
         };
       case 'CONFIRMED':
         return {
@@ -1389,7 +1389,7 @@ export default function CustomerMenuScreen() {
           step: 5,
           percent: '100%',
           label: 'Delivered / Served',
-          desc: 'Enjoy your Sultan meal!',
+          desc: 'Enjoy your Kanaf meal!',
         };
       case 'CANCELLED':
         return {
@@ -3000,7 +3000,7 @@ export default function CustomerMenuScreen() {
                 <Text style={styles.customizerModalCat}>
                   {orderMode === 'dine_in'
                     ? `${selectedTable?.floor || 'Ground'} • ${selectedTable?.name || 'Table'}`
-                    : 'Sultan Express Delivery'}
+                    : 'Kanaf Express Delivery'}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setCartModalVisible(false)}>

@@ -789,7 +789,7 @@ export async function printInvoiceReceipt(invoice: Invoice, precomputedQrCode?: 
         <div class="qr-section">
           <div class="qr-section-title">SCAN FOR ITEM-WISE FEEDBACK</div>
           ${qrCodeDataUrl ? `<img src="${qrCodeDataUrl}" alt="Dish Review QR Code" class="qr-code-img" />` : ''}
-          <div class="qr-hint">Rate each dish & earn Sultan Loyalty Points!</div>
+          <div class="qr-hint">Rate each dish & earn Kanaf Loyalty Points!</div>
         </div>
         ` : ''}
 
@@ -1323,13 +1323,13 @@ export default function InvoiceComponent({ invoice, onClose }: InvoiceProps) {
               >
                 <Ionicons name="globe" size={16} color="#0284C7" style={{ marginRight: 8 }} />
                 <View>
-                  <Text style={styles.presetPillTitle}>Sultan Live Cloud (4G / 5G & Wi-Fi)</Text>
+                  <Text style={styles.presetPillTitle}>Kanaf Live Cloud (4G / 5G & Wi-Fi)</Text>
                   <Text style={styles.presetPillSub}>{PUBLIC_ONLINE_URL}</Text>
                 </View>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.domainFieldLabel}>Custom Sultan Domain (HTTPS):</Text>
+            <Text style={styles.domainFieldLabel}>Custom Kanaf Domain (HTTPS):</Text>
             <TextInput
               style={styles.domainTextInput}
               value={customDomainInput}

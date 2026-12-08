@@ -1076,7 +1076,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
       });
     }
     text += '--------------------------------\n';
-    text += ' Thank you for dining at Sultan!\n';
+    text += ' Thank you for dining at Kanaf!\n';
     text += '   Please visit us again soon!  \n';
     text += '================================\n';
     return text;
@@ -1129,7 +1129,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
     try {
       const html = buildInvoicesLedgerPrintHtml({
         title: activeSelectedShift
-          ? `SULTAN INVOICES — SHIFT ${activeSelectedShift.id}`
+          ? `KANAF INVOICES — SHIFT ${activeSelectedShift.id}`
           : 'KANAF — INVOICES & ORDERS LEDGER',
         subtitle: buildActiveFilterSubtitle(),
         invoices: filteredInvoices,
@@ -1164,7 +1164,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
     }
     const html = buildInvoicesLedgerPrintHtml({
       title: activeSelectedShift
-        ? `SULTAN INVOICES — SHIFT ${activeSelectedShift.id}`
+        ? `KANAF INVOICES — SHIFT ${activeSelectedShift.id}`
         : 'KANAF — INVOICES & ORDERS LEDGER',
       subtitle: buildActiveFilterSubtitle(),
       invoices: filteredInvoices,

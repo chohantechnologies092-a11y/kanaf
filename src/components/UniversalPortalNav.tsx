@@ -260,7 +260,7 @@ export default function UniversalPortalNav({
             <SultanLogo size="sm" width={26} height={26} />
             <View style={{ marginLeft: 8, flexShrink: 1 }}>
               <Text style={styles.brandTitle} numberOfLines={1}>
-                {isMobile ? 'Sultan' : 'Kanaf'}
+                {isMobile ? 'Kanaf' : 'Kanaf'}
               </Text>
               <View style={styles.portalBadge}>
                 <Text style={styles.portalBadgeText} numberOfLines={1}>

@@ -17,7 +17,7 @@ export function isLegacyStockImageUri(uri?: string): boolean {
 }
 
 /**
- * Returns the canonical local path `/menu-images/<id>.jpg` for built-in Sultan menu items (`slt-*`).
+ * Returns the canonical local path `/menu-images/<id>.jpg` for built-in Kanaf menu items (`slt-*`).
  */
 export function getLocalMenuImagePath(id?: string): string | undefined {
   if (!id || !id.startsWith('slt-')) return undefined;

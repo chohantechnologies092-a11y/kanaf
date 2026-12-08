@@ -359,7 +359,7 @@ export function subscribeToSyncStatus(listener: (info: SyncInfo) => void) {
   };
 }
 
-/** Fetches health metadata from a candidate Sultan Hub endpoint */
+/** Fetches health metadata from a candidate Kanaf Hub endpoint */
 async function fetchSultanHealth(
   httpUrl: string,
   timeoutMs = 950
@@ -376,7 +376,7 @@ async function fetchSultanHealth(
     if (!res.ok) return { ok: false };
     const data = await res.json();
     const serverName = String(data?.server || '').toLowerCase();
-    // Strictly require KANAF server identity — NEVER sync with Sultan Restaurant or unrelated POS servers!
+    // Strictly require KANAF server identity — NEVER sync with Kanaf Restaurant or unrelated POS servers!
     if (data?.brand !== 'KANAF' && !serverName.includes('kanaf')) {
       return { ok: false };
     }
@@ -396,7 +396,7 @@ async function verifySultanServer(httpUrl: string, timeoutMs = 950): Promise<boo
   return h.ok;
 }
 
-/** Probes a candidate LAN IP to check if Sultan Central POS Hub is running there */
+/** Probes a candidate LAN IP to check if Kanaf Central POS Hub is running there */
 async function probeLanIp(ip: string, timeoutMs = 900): Promise<boolean> {
   return verifySultanServer(`http://${ip}:${SERVER_PORT}`, timeoutMs);
 }
@@ -536,7 +536,7 @@ export async function resolveDefaultServerIp(): Promise<string> {
     }
   }
 
-  // 5. Default fallback to localhost (never Sultan's 192.168.1.10)
+  // 5. Default fallback to localhost (never Kanaf's 192.168.1.10)
   return '127.0.0.1';
 }
 
@@ -567,7 +567,7 @@ export async function setCustomServerIp(newAddress: string) {
 async function fetchInitialFirebaseState() {
   let loadedRemotely = false;
 
-  // 0. Try Local LAN Central Server first (<50ms on restaurant Wi-Fi / LAN), ONLY if verified as Sultan Hub
+  // 0. Try Local LAN Central Server first (<50ms on restaurant Wi-Fi / LAN), ONLY if verified as Kanaf Hub
   // In Master Admin Cloud APK away on 4G/5G, use fast 700ms probe so Firebase loads immediately without waiting!
   const { httpUrl } = parseServerEndpoints(currentServerAddress);
   const lanVerifyTimeout = IS_MASTER_ADMIN_APP ? 650 : 1000;

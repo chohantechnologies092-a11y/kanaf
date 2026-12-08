@@ -725,7 +725,7 @@ export default function MenuManagement() {
     broadcastImmediately();
     setItemModalVisible(false);
 
-    // Sync directly to Sultan Backend Hub (instantly reflected on Mobile App)
+    // Sync directly to Kanaf Backend Hub (instantly reflected on Mobile App)
     try {
       const ports = [5050, 5000, 80];
       const host = getMenuHost();
@@ -1125,7 +1125,7 @@ export default function MenuManagement() {
                   <Ionicons name="sync-outline" size={17} color="#FFFFFF" style={{ marginRight: 6 }} />
                 )}
                 <Text style={[styles.addButtonText, { color: '#FFFFFF' }]}>
-                  {isSyncingMenu ? 'Syncing...' : 'Fetch Sultan Menu'}
+                  {isSyncingMenu ? 'Syncing...' : 'Fetch Kanaf Menu'}
                 </Text>
               </TouchableOpacity>
 
@@ -2340,7 +2340,7 @@ export default function MenuManagement() {
                   <Text style={styles.inputLabel}>Dish / Deal Name *</Text>
                   <TextInput 
                     style={styles.modalInput} 
-                    placeholder="e.g. Royal Sultan Special Kebab" 
+                    placeholder="e.g. Royal Kanaf Special Kebab" 
                     placeholderTextColor="#8E8E93"
                     value={itemName} 
                     onChangeText={setItemName} 
@@ -2550,7 +2550,7 @@ export default function MenuManagement() {
                             fontWeight: '600',
                             color: itemImageUri === p.imageUri ? '#fff' : BRAND.ink
                           }}>
-                            {p.name.replace('Sultan ', '').replace('Royal ', '')}
+                            {p.name.replace('Kanaf ', '').replace('Royal ', '')}
                           </Text>
                         </TouchableOpacity>
                       ))}

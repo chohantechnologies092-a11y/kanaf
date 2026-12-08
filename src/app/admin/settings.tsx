@@ -1995,7 +1995,7 @@ export default function AdminSettingsScreen() {
       try {
         await Share.share({
           message: jsonStr,
-          title: `Sultan Backup ${new Date().toISOString().slice(0, 10)}`,
+          title: `Kanaf Backup ${new Date().toISOString().slice(0, 10)}`,
         });
       } catch {
         Alert.alert('Backup Ready', `Backup size: ${Math.round(jsonStr.length / 1024)} KB`);
@@ -2700,7 +2700,7 @@ export default function AdminSettingsScreen() {
             <View style={styles.divider} />
             {renderToggleRow(
               'Show Logo on Printed Receipts',
-              'Display Sultan crest at the top of thermal & A4 invoices',
+              'Display Kanaf crest at the top of thermal & A4 invoices',
               draft.showLogoOnReceipt,
               (v) => applySettingPatchImmediate({ showLogoOnReceipt: v })
             )}
@@ -4921,7 +4921,7 @@ export default function AdminSettingsScreen() {
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.dangerTitle}>Reset Menu Catalog to Defaults</Text>
-                    <Text style={styles.rowSub}>Restores original Sultan menu items & categories</Text>
+                    <Text style={styles.rowSub}>Restores original Kanaf menu items & categories</Text>
                   </View>
                   <Ionicons name="restaurant-outline" size={22} color="#B45309" />
                 </TouchableOpacity>

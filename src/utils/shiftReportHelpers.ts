@@ -1455,7 +1455,7 @@ export function printHtmlDocument(
 }
 
 /**
- * Generates a real A4 vector PDF via Sultan Central Hub (/api/reports/export-pdf)
+ * Generates a real A4 vector PDF via Kanaf Central Hub (/api/reports/export-pdf)
  * and downloads it directly as a .pdf file into the user's Downloads folder.
  * Falls back cleanly to A4 browser Print-to-PDF if the server endpoint is unreachable.
  */

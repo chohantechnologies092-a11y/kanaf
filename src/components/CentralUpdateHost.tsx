@@ -82,7 +82,7 @@ export default function CentralUpdateHost() {
             } catch { }
           };
 
-          // Isolated Kanaf build: NEVER redirect localhost/127.0.0.1 to Sultan Restaurant (192.168.1.10:5050)
+          // Isolated Kanaf build: NEVER redirect localhost/127.0.0.1 to Kanaf Restaurant (192.168.1.10:5050)
           if (remoteWebVer > INSTALLED_WEB_VERSION) {
             try {
               const reloadKey = `kanaf_reloaded_web_v${remoteWebVer}`;
@@ -108,7 +108,7 @@ export default function CentralUpdateHost() {
         if (Platform.OS === 'android') {
           if (data.apkVersion && Number(data.apkVersion) > INSTALLED_APK_VERSION) {
             setPendingApkHash(data.apkHash || String(data.apkVersion));
-            setApkDownloadUrl(`${base}${data.apkDownloadUrl || '/api/tablet-update/Sultan-POS-Tablet.apk'}`);
+            setApkDownloadUrl(`${base}${data.apkDownloadUrl || '/api/tablet-update/Kanaf-POS-Tablet.apk'}`);
             setApkUpdateAvailable(true);
           } else {
             setApkUpdateAvailable(false);

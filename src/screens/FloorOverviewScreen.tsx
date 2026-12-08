@@ -106,7 +106,7 @@ export default function FloorOverviewScreen({ backRoute = '/manager/dashboard' }
 
   // Function to apply 5-floor template if tables are missing
   const handlePopulateFloors = () => {
-    const msg = 'This will generate standard tables across all 5 Sultan floors (Ground, 1st, 2nd Banquet, 3rd VIP, and Rooftop BBQ). Continue?';
+    const msg = 'This will generate standard tables across all 5 Kanaf floors (Ground, 1st, 2nd Banquet, 3rd VIP, and Rooftop BBQ). Continue?';
     const doPopulate = () => {
       let created = 0;
       FLOOR_TEMPLATE.forEach((f) => {
@@ -151,7 +151,7 @@ export default function FloorOverviewScreen({ backRoute = '/manager/dashboard' }
           <Ionicons name="arrow-back" size={20} color="#F7EAD7" />
         </TouchableOpacity>
         <View style={{ flex: 1, minWidth: 150 }}>
-          <Text style={[styles.headerTitle, isMobile && { fontSize: 17 }]}>Sultan 5-Floor Operations</Text>
+          <Text style={[styles.headerTitle, isMobile && { fontSize: 17 }]}>Kanaf 5-Floor Operations</Text>
           <Text style={styles.headerSubtitle} numberOfLines={2}>Multi-Level Dine-In, Banquet & Rooftop Management</Text>
         </View>
         {canAddTables && (

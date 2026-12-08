@@ -456,7 +456,7 @@ export default function AccountsScreen({ backRoute = '/admin/dashboard' }: { bac
       .join('');
 
     const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Sultan Accounts Summary</title>
+<html><head><meta charset="utf-8"><title>Kanaf Accounts Summary</title>
 <style>
   * { box-sizing: border-box; font-family: Arial, sans-serif; color: #0F172A; }
   body { padding: 24px; max-width: 920px; margin: 0 auto; }

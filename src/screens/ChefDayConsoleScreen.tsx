@@ -861,7 +861,7 @@ export default function ChefDayConsoleScreen({ backRoute = '/admin/dashboard' }:
                     style={styles.input}
                     value={adjustDish}
                     onChangeText={setAdjustDish}
-                    placeholder="e.g. Sultan Karahi / Daal"
+                    placeholder="e.g. Kanaf Karahi / Daal"
                   />
                 </View>
               </View>

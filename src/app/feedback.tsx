@@ -97,7 +97,7 @@ export default function CustomerFeedbackScreen() {
 
   // Submission Status
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  const [voucherCode, setVoucherCode] = useState<string>('SULTAN-VIP10');
+  const [voucherCode, setVoucherCode] = useState<string>('KANAF-VIP10');
 
   const updateItemRating = (key: string, rating: number) => {
     const current = getItemReview(key);
@@ -148,7 +148,7 @@ export default function CustomerFeedbackScreen() {
     const finalPhone = guestPhone.trim() || selectedInvoice.customer?.phone || '';
 
     if (!finalPhone.trim()) {
-      const msg = 'Please enter your mobile number so we can credit your 50 Sultan Loyalty Points!';
+      const msg = 'Please enter your mobile number so we can credit your 50 Kanaf Loyalty Points!';
       if (Platform.OS === 'web') window.alert(msg);
       else Alert.alert('Phone Required', msg);
       return;
@@ -179,7 +179,7 @@ export default function CustomerFeedbackScreen() {
       items: itemsFeedbackList,
     });
 
-    const generatedVoucher = `SULTAN-${Math.floor(1000 + Math.random() * 9000)}`;
+    const generatedVoucher = `KANAF-${Math.floor(1000 + Math.random() * 9000)}`;
     setVoucherCode(generatedVoucher);
     setIsSubmitted(true);
   };
@@ -190,7 +190,7 @@ export default function CustomerFeedbackScreen() {
       const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
       Linking.openURL(url);
     } else {
-      Share.share({ message: text, title: 'Sultan Voucher' });
+      Share.share({ message: text, title: 'Kanaf Voucher' });
     }
   };
 
@@ -241,7 +241,7 @@ export default function CustomerFeedbackScreen() {
       />
 
       <View style={styles.screenShell}>
-        {/* Top Luxury Sultan Header */}
+        {/* Top Luxury Kanaf Header */}
         <View style={styles.topBanner}>
           <SultanLogo size="md" variant="bare" width={70} height={64} style={{ alignSelf: 'center' }} />
           <Text style={styles.bannerTitle}>KANAF</Text>
@@ -287,7 +287,7 @@ export default function CustomerFeedbackScreen() {
               <View style={styles.loyaltyRewardBadge}>
                 <Ionicons name="sparkles" size={20} color="#E8CFAF" style={{ marginRight: 8 }} />
                 <View>
-                  <Text style={styles.loyaltyRewardTitle}>+50 Sultan Loyalty Points Awarded!</Text>
+                  <Text style={styles.loyaltyRewardTitle}>+50 Kanaf Loyalty Points Awarded!</Text>
                   <Text style={styles.loyaltyRewardSub}>Credited to phone: {guestPhone}</Text>
                 </View>
               </View>
@@ -330,7 +330,7 @@ export default function CustomerFeedbackScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.incentiveTitle}>Rate Every Dish & Win Rewards!</Text>
                   <Text style={styles.incentiveText}>
-                    Earn <Text style={{ fontWeight: 'bold', color: '#160406' }}>+50 Sultan Points</Text> and unlock an exclusive <Text style={{ fontWeight: 'bold', color: '#160406' }}>10% discount voucher</Text> for your next royal feast.
+                    Earn <Text style={{ fontWeight: 'bold', color: '#160406' }}>+50 Kanaf Points</Text> and unlock an exclusive <Text style={{ fontWeight: 'bold', color: '#160406' }}>10% discount voucher</Text> for your next royal feast.
                   </Text>
                 </View>
               </View>
@@ -527,7 +527,7 @@ export default function CustomerFeedbackScreen() {
                   <Text style={styles.sectionHeader}>4. Guest Details & Points Reward</Text>
                 </View>
                 <Text style={styles.sectionSubhint}>
-                  Enter your mobile number to instantly claim 50 Sultan Loyalty Points & 10% voucher.
+                  Enter your mobile number to instantly claim 50 Kanaf Loyalty Points & 10% voucher.
                 </Text>
 
                 <View style={styles.guestFieldsRow}>

@@ -139,7 +139,7 @@ class AppErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: any) {
-    console.error('[Sultan ErrorBoundary]', error);
+    console.error('[Kanaf ErrorBoundary]', error);
   }
 
   render() {

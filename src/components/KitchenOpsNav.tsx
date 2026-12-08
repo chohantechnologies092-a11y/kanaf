@@ -87,7 +87,7 @@ export default function KitchenOpsNav({ backRoute }: { backRoute?: string }) {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Text style={[styles.suiteTitle, isMobile && { fontSize: 14 }]}>Sultan Kitchen Operations Suite</Text>
+              <Text style={[styles.suiteTitle, isMobile && { fontSize: 14 }]}>Kanaf Kitchen Operations Suite</Text>
               {activeSession && (
                 <View style={styles.livePill}>
                   <View style={styles.liveDot} />

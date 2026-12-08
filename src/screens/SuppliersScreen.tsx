@@ -3282,7 +3282,7 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                 <Text style={styles.voucherDashedLine}>======================================</Text>
 
                 <Text style={styles.voucherFooterNote}>
-                  Verified by Sultan Accounts Department • System Generated Voucher
+                  Verified by Kanaf Accounts Department • System Generated Voucher
                 </Text>
               </View>
             )}

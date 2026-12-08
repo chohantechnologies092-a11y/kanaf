@@ -297,7 +297,7 @@
         <a class="back-btn" href="/">← Home</a>
         <a class="brand" href="/">
           <img src="/site/logo.png" alt="Kanaf" />
-          <span><b>SULTAN</b><small>ROYAL MENU</small></span>
+          <span><b>KANAF</b><small>ROYAL MENU</small></span>
         </a>
       </div>
       <!-- Order Online feature temporarily disabled -->
@@ -339,7 +339,7 @@
 
     <div class="bottom-banner">
       <div>
-        <h3>Sultan Royal Kitchen</h3>
+        <h3>Kanaf Royal Kitchen</h3>
         <p>Visit us to dine in across our 4 royal floors, or contact us for table reservations &amp; events.</p>
         <!-- Order Online feature temporarily disabled -->
         <!-- <h3>Ready to Order?</h3>
@@ -609,7 +609,7 @@
           : '<div style="height:100%;display:grid;place-items:center"><img src="/site/logo.png" style="width:90px;height:90px;object-fit:contain;opacity:.6" /></div>';
         els.modalCat.textContent = [item.category, item.region, item.badge].filter(Boolean).join('');
         els.modalTitle.textContent = item.name;
-        els.modalDesc.textContent = item.description || 'Prepared fresh to order in the Sultan Royal Kitchen.';
+        els.modalDesc.textContent = item.description || 'Prepared fresh to order in the Kanaf Royal Kitchen.';
         if (Array.isArray(item.variants) && item.variants.length > 0) {
           els.modalPrices.innerHTML = item.variants.map(function (v) {
             return '<div class="modal-price-row"><span>' + esc(v.name) + '</span><b>' + fmtRs(v.price) + '</b></div>';

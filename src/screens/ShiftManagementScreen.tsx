@@ -1102,7 +1102,7 @@ export default function ShiftManagementScreen() {
         }, 180);
       }
     } else {
-      Alert.alert('Printing Slip', 'Sending report to Sultan Thermal Receipt Printer...');
+      Alert.alert('Printing Slip', 'Sending report to Kanaf Thermal Receipt Printer...');
     }
   };
 

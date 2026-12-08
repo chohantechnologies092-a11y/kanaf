@@ -409,7 +409,7 @@ export default function AppSidebar({
             {showExpanded && (
               <View style={styles.brandTextCol}>
                 <View style={styles.brandTitleRow}>
-                  <Text style={styles.brandTitle}>SULTAN</Text>
+                  <Text style={styles.brandTitle}>KANAF</Text>
                   <View
                     style={[
                       styles.roleTagGlass,
@@ -732,7 +732,7 @@ export default function AppSidebar({
           </TouchableOpacity>
 
           {showExpanded && (
-            <Text style={styles.versionStamp}>SULTAN CLOUD POS • v2.5</Text>
+            <Text style={styles.versionStamp}>KANAF CLOUD POS • v2.5</Text>
           )}
         </View>
 

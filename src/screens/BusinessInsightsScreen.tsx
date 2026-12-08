@@ -102,7 +102,7 @@ export default function BusinessInsightsScreen({ backRoute = '/admin/dashboard' 
           <Ionicons name="arrow-back" size={20} color={BRAND.ink} />
         </TouchableOpacity>
         <View style={{ flex: 1, minWidth: 180 }}>
-          <Text style={styles.headerTitle}>Sultan Business Analytics</Text>
+          <Text style={styles.headerTitle}>Kanaf Business Analytics</Text>
           <Text style={styles.headerSubtitle}>
             5-Floor Revenue, Peak Rush Hours & Best Sellers
           </Text>
@@ -204,7 +204,7 @@ export default function BusinessInsightsScreen({ backRoute = '/admin/dashboard' 
       >
         <Text style={styles.cardTitle}>Floor-wise Dine-In Revenue Breakdown</Text>
         <Text style={styles.cardSubtitle}>
-          {"Sales performance distributed across Sultan's 5 dining levels:"}
+          {"Sales performance distributed across Kanaf's 5 dining levels:"}
         </Text>
 
         <View style={styles.floorList}>

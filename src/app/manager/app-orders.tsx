@@ -289,7 +289,7 @@ export default function AppManagerOrdersScreen() {
       <View style={styles.headerCard}>
         <View style={styles.headerTitleRow}>
           <View style={{ flex: 1, minWidth: 220 }}>
-            <Text style={styles.headerTitle}>Sultan App Orders Command Center</Text>
+            <Text style={styles.headerTitle}>Kanaf App Orders Command Center</Text>
             <Text style={styles.headerSubtitle}>
               Real-time synchronization with Customer Mobile App & In-Restaurant Table QR
             </Text>
@@ -386,14 +386,14 @@ export default function AppManagerOrdersScreen() {
       {loading ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color="#E8CFAF" />
-          <Text style={styles.loadingText}>Connecting to Sultan Live Hub...</Text>
+          <Text style={styles.loadingText}>Connecting to Kanaf Live Hub...</Text>
         </View>
       ) : filteredOrders.length === 0 ? (
         <View style={styles.emptyBox}>
           <Ionicons name="receipt-outline" size={60} color="#4a121a50" />
           <Text style={styles.emptyTitle}>No App Orders Found</Text>
           <Text style={styles.emptySubtitle}>
-            When customers place orders from the Sultan Mobile App, they appear here live with instant notification.
+            When customers place orders from the Kanaf Mobile App, they appear here live with instant notification.
           </Text>
         </View>
       ) : (
@@ -625,7 +625,7 @@ export default function AppManagerOrdersScreen() {
                 onPress={() => {
                   if (selectedOrder) {
                     handleUpdateStatus(selectedOrder.id, 'OUT_FOR_DELIVERY', {
-                      riderName: riderInput.trim() || 'Sultan Delivery Rider',
+                      riderName: riderInput.trim() || 'Kanaf Delivery Rider',
                       riderPhone: riderPhoneInput.trim() || '03001234567'
                     });
                   }

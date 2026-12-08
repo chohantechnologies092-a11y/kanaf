@@ -1026,7 +1026,7 @@ export function buildExecutiveFinancialReportHtml(
 
   <div class="doc-footer">
     <span>${esc(payload.restaurantName || 'KANAF')} • Confidential Executive Financial Audit (${auditRef})</span>
-    <span>Generated via Sultan Central POS Hub • ${esc(generatedStr)}</span>
+    <span>Generated via Kanaf Central POS Hub • ${esc(generatedStr)}</span>
   </div>
 </body>
 </html>`;
@@ -1108,7 +1108,7 @@ export function openPrintableExecutivePdf(
 }
 
 /**
- * Generates a real vector A4 PDF via the Sultan Central Hub (/api/reports/export-pdf)
+ * Generates a real vector A4 PDF via the Kanaf Central Hub (/api/reports/export-pdf)
  * and downloads it directly into the user's Downloads folder.
  * Automatically falls back to crisp A4 Browser Print-to-PDF if the server endpoint is unreachable.
  */

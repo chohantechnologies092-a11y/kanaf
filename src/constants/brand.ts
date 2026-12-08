@@ -1,12 +1,12 @@
 /** Kanaf brand palette and design tokens inspired by Baithak system. */
 export const BRAND = {
-  // Royal Sultan Primary Palette
+  // Royal Kanaf Primary Palette
   burgundy: '#440112',
   burgundyDark: '#2A000B',
   burgundyDeep: '#1A0007',
   burgundySoft: 'rgba(68, 1, 18, 0.08)',
   
-  // Royal Sultan Gold Palette
+  // Royal Kanaf Gold Palette
   gold: '#E8CFAF',
   goldLight: '#F7EAD7',
   goldDark: '#C8A984',
@@ -89,7 +89,7 @@ export const BRAND = {
   },
   cardBg: '#FFFFFF',
 
-  // Liquid Glass Design Tokens (Glassmorphism + Royal Sultan Aesthetics)
+  // Liquid Glass Design Tokens (Glassmorphism + Royal Kanaf Aesthetics)
   liquidGlass: {
     dark: {
       bg: 'rgba(32, 5, 9, 0.82)',

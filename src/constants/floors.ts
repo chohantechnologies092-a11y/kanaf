@@ -43,7 +43,7 @@ export const SEATING_ZONES: Record<SeatingZoneType, SeatingZoneMeta> = {
     pluralUnitLabel: 'Cabins',
     prefix: 'Cabin',
     defaultSeats: 8,
-    color: '#4a121a', // Sultan Burgundy
+    color: '#4a121a', // Kanaf Burgundy
     description: 'Traditional Arabian floor-seating private cabins',
   },
 };

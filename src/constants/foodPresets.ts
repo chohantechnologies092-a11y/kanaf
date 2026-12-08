@@ -14,14 +14,14 @@ export const FOOD_PRESETS: FoodPreset[] = [
   // BBQ & Kebabs
   {
     id: 'kebab-seekh',
-    name: 'Sultan Seekh Kebab',
+    name: 'Kanaf Seekh Kebab',
     category: 'Mains',
     imageUri: 'https://images.unsplash.com/photo-1599488615731-7e5c2823ff28?w=600&q=80',
     icon: 'flame-outline',
     defaultPrice: 1450,
     defaultCost: 650,
     badge: 'Chef Special',
-    description: 'Tender minced mutton & beef grilled with royal Sultan spices on open charcoal.'
+    description: 'Tender minced mutton & beef grilled with royal Kanaf spices on open charcoal.'
   },
   {
     id: 'chicken-karahi',
@@ -43,11 +43,11 @@ export const FOOD_PRESETS: FoodPreset[] = [
     defaultPrice: 3500,
     defaultCost: 1800,
     badge: 'Signature',
-    description: 'Slow-smoked juicy mutton ribs marinated in Sultan royal rub.'
+    description: 'Slow-smoked juicy mutton ribs marinated in Kanaf royal rub.'
   },
   {
     id: 'biryani-special',
-    name: 'Sultan Dum Biryani',
+    name: 'Kanaf Dum Biryani',
     category: 'Mains',
     imageUri: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=600&q=80',
     icon: 'nutrition-outline',
@@ -70,7 +70,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
   },
   {
     id: 'sultan-burger',
-    name: 'Grand Sultan Angus Burger',
+    name: 'Grand Kanaf Angus Burger',
     category: 'Mains',
     imageUri: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80',
     icon: 'fast-food-outline',
@@ -151,7 +151,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
   // Deals & Combos
   {
     id: 'family-feast-combo',
-    name: 'Sultan Family Feast (4-5 Persons)',
+    name: 'Kanaf Family Feast (4-5 Persons)',
     category: 'Deals',
     imageUri: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&q=80',
     icon: 'gift-outline',
@@ -169,7 +169,7 @@ export const FOOD_PRESETS: FoodPreset[] = [
     defaultPrice: 2850,
     defaultCost: 1250,
     badge: 'Couple Deal',
-    description: 'Includes 2x Sultan Kebabs, 1x Hummus & Pita, 2x Margaritas, 1x Kunafa Dessert.'
+    description: 'Includes 2x Kanaf Kebabs, 1x Hummus & Pita, 2x Margaritas, 1x Kunafa Dessert.'
   }
 ];
 
