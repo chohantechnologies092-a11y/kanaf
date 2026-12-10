@@ -14,7 +14,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRoleGuard } from '../../hooks/useRoleGuard';
-import { useRolePermissions } from '../../store/roleStore';
+import { isMasterAdminUser, useRolePermissions } from '../../store/roleStore';
 import { useSidebarStore } from '../../store/sidebarStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useRestaurantStore } from '../../store/restaurantStore';
@@ -220,8 +220,34 @@ export default function AdminLayout() {
     };
   }, [isCollapsed, setIsCollapsed]);
 
+  const isMaster = isMasterAdminUser(user);
+
+  // Strict route guard for non-master admins (e.g. Kanaf Admin): block System Logs, System Settings, and App Orders
+  const isBlockedForNonMaster =
+    !isMaster &&
+    (pathname === '/admin/system-logs' ||
+      pathname === '/admin/settings' ||
+      pathname === '/admin/app-orders' ||
+      pathname === '/admin/app-users');
+
+  useEffect(() => {
+    if (ready && isBlockedForNonMaster) {
+      router.replace('/admin/dashboard' as any);
+    }
+  }, [ready, isBlockedForNonMaster, router]);
+
   const filteredMenuItems = useMemo(() => {
     return ADMIN_MENU_ITEMS.filter((item) => {
+      if (!isMaster) {
+        if (
+          item.route === '/admin/system-logs' ||
+          item.route === '/admin/settings' ||
+          item.route === '/admin/app-orders' ||
+          item.route === '/menu'
+        ) {
+          return false;
+        }
+      }
       if (item.route === '/menu' && systemSettings.enableDigitalQrMenu === false) return false;
       if (item.route === '/admin/app-orders' && systemSettings.enableOnlineOrders === false) return false;
       if (item.route === '/admin/pos' && (!can('canAccessPOS') || systemSettings.enablePosModule === false)) return false;
@@ -248,9 +274,9 @@ export default function AdminLayout() {
       if (item.route === '/admin/playland' && systemSettings.enablePlayland === false) return false;
       return true;
     });
-  }, [can, systemSettings]);
+  }, [can, isMaster, systemSettings]);
 
-  if (!ready) {
+  if (!ready || isBlockedForNonMaster) {
     return (
       <View style={{ flex: 1, backgroundColor: '#140306', alignItems: 'center', justifyContent: 'center' }}>
         <StatusBar barStyle="light-content" />

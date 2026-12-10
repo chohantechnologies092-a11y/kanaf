@@ -8,6 +8,7 @@ import type {
   CashEntry,
   ConsumptionEntry,
   KitchenData,
+  KitchenReturnLog,
   KitchenSession,
   KitchenSettings,
   ManualUsage,
@@ -69,6 +70,7 @@ export const KITCHEN_SYNC_KEYS: (keyof KitchenData)[] = [
   'kitchenConsumption',
   'kitchenManualUsage',
   'kitchenCash',
+  'kitchenReturns',
   'kitchenSettings',
 ];
 
@@ -100,6 +102,9 @@ type KitchenState = KitchenData & {
   issueSession: (id: string, by: string) => Result;
   acknowledgeSession: (id: string, chef: string) => void;
   issueTopUp: (sessionId: string, itemId: string, qty: number, by: string) => Result;
+  editIssuedLineQty: (sessionId: string, itemId: string, newQty: number, by: string, reason?: string) => Result;
+  cancelIssuedLine: (sessionId: string, itemId: string, by: string, reason?: string) => Result;
+  returnHandoverItem: (sessionId: string, itemId: string, returnQty: number, by: string, reason?: string) => Result;
   recordManualUsage: (input: {
     sessionId: string;
     itemId: string;
@@ -146,6 +151,7 @@ export const useKitchenStore = create<KitchenState>()(
       kitchenConsumption: [],
       kitchenManualUsage: INITIAL_MANUAL_USAGE,
       kitchenCash: [],
+      kitchenReturns: [],
       kitchenSettings: DEFAULT_KITCHEN_SETTINGS,
       dummyPurgeVersion: 1,
 
@@ -350,6 +356,163 @@ export const useKitchenStore = create<KitchenState>()(
           }),
         }));
         return { ok: true };
+      },
+
+      editIssuedLineQty: (sessionId, itemId, newQty, by, reason) => {
+        const state = get();
+        const session = state.kitchenSessions.find((s) => s.id === sessionId);
+        if (!session || session.status !== 'issued') return fail('Only active issued handovers can be edited.');
+        const line = session.lines.find((l) => l.itemId === itemId);
+        if (!line) return fail('Item not found in this handover.');
+        const cleanQty = r3(Math.max(0, newQty));
+        const returnedAlready = line.returnedToStore || 0;
+        if (cleanQty < returnedAlready) {
+          return fail(`Cannot set quantity below already returned amount (${returnedAlready} ${line.unit}).`);
+        }
+        const currentTotal = r3((line.issued || 0) + (line.topUp || 0));
+        const diff = r3(cleanQty - currentTotal);
+        if (Math.abs(diff) < 0.0001) return { ok: true };
+
+        const ops = useOpsStore.getState();
+        const item = ops.inventory.find((i) => i.id === itemId);
+        if (!item) return fail('Item not found in store inventory.');
+
+        if (diff > 0) {
+          if (item.stock < diff) {
+            return fail(`Store only has ${item.stock} ${item.unit} available (need +${diff} ${item.unit} more).`);
+          }
+          ops.recordStockMovement(
+            itemId,
+            'usage',
+            diff,
+            `Handover Qty Edited (+${diff} ${line.unit}) - ${session.dayLabel}${reason ? ` (${reason})` : ''}`,
+            by
+          );
+        } else {
+          const refundQty = r3(Math.abs(diff));
+          ops.recordStockMovement(
+            itemId,
+            'receive',
+            refundQty,
+            `Handover Qty Reduced (-${refundQty} ${line.unit} returned to store) - ${session.dayLabel}${reason ? ` (${reason})` : ''}`,
+            by
+          );
+        }
+
+        set((s) => ({
+          kitchenSessions: s.kitchenSessions.map((x) => {
+            if (x.id !== sessionId) return x;
+            const nextLines =
+              cleanQty === 0
+                ? x.lines.filter((l) => l.itemId !== itemId)
+                : x.lines.map((l) =>
+                    l.itemId === itemId
+                      ? { ...l, issued: cleanQty, topUp: 0, requested: cleanQty }
+                      : l
+                  );
+            return {
+              ...x,
+              lines: nextLines,
+              status: nextLines.length === 0 ? 'cancelled' : x.status,
+            };
+          }),
+        }));
+        return { ok: true };
+      },
+
+      cancelIssuedLine: (sessionId, itemId, by, reason) => {
+        const state = get();
+        const session = state.kitchenSessions.find((s) => s.id === sessionId);
+        if (!session || session.status !== 'issued') return fail('Only active issued handovers can be cancelled.');
+        const line = session.lines.find((l) => l.itemId === itemId);
+        if (!line) return fail('Item not found in this handover.');
+
+        const netToRefund = r3(Math.max(0, (line.issued || 0) + (line.topUp || 0) - (line.returnedToStore || 0)));
+        if (netToRefund > 0) {
+          const ops = useOpsStore.getState();
+          ops.recordStockMovement(
+            itemId,
+            'receive',
+            netToRefund,
+            `Cancelled Handover Item (${line.itemName}) - ${session.dayLabel}${reason ? ` • ${reason}` : ''}`,
+            by
+          );
+        }
+
+        set((s) => ({
+          kitchenSessions: s.kitchenSessions.map((x) => {
+            if (x.id !== sessionId) return x;
+            const nextLines = x.lines.filter((l) => l.itemId !== itemId);
+            return {
+              ...x,
+              lines: nextLines,
+              status: nextLines.length === 0 ? 'cancelled' : x.status,
+            };
+          }),
+        }));
+        return { ok: true };
+      },
+
+      returnHandoverItem: (sessionId, itemId, returnQty, by, reason) => {
+        const state = get();
+        const session = state.kitchenSessions.find((s) => s.id === sessionId);
+        if (!session || (session.status !== 'issued' && session.status !== 'closed')) {
+          return fail('No issued handover found for this item.');
+        }
+        const line = session.lines.find((l) => l.itemId === itemId);
+        if (!line) return fail('Item not found in this handover.');
+        const cleanQty = r3(returnQty);
+        if (!(cleanQty > 0)) return fail('Return quantity must be greater than 0.');
+
+        const totalGiven = r3((line.issued || 0) + (line.topUp || 0));
+        const alreadyReturned = r3(line.returnedToStore || 0);
+        const maxReturnable = r3(Math.max(0, totalGiven - alreadyReturned));
+        if (cleanQty > maxReturnable + 0.0001) {
+          return fail(`Maximum returnable quantity is ${maxReturnable} ${line.unit}.`);
+        }
+
+        const ops = useOpsStore.getState();
+        ops.recordStockMovement(
+          itemId,
+          'receive',
+          cleanQty,
+          `Kitchen Return to Store (${session.headChef}) - ${session.dayLabel}${reason ? ` • ${reason}` : ''}`,
+          by
+        );
+
+        const logEntry: KitchenReturnLog = {
+          id: uid('kret'),
+          sessionId,
+          dayLabel: session.dayLabel,
+          headChef: session.headChef,
+          itemId,
+          itemName: line.itemName,
+          category: line.category,
+          unit: line.unit,
+          qtyReturned: cleanQty,
+          costPerUnit: line.costPerUnit || 0,
+          valueReturned: Math.round(cleanQty * (line.costPerUnit || 0)),
+          reason: (reason || '').trim() || 'Unused / Returned to Store',
+          returnedBy: by,
+          at: Date.now(),
+        };
+
+        set((s) => ({
+          kitchenSessions: s.kitchenSessions.map((x) =>
+            x.id !== sessionId
+              ? x
+              : {
+                  ...x,
+                  lines: x.lines.map((l) =>
+                    l.itemId === itemId
+                      ? { ...l, returnedToStore: r3((l.returnedToStore || 0) + cleanQty) }
+                      : l
+                  ),
+                }
+          ),
+          kitchenReturns: [logEntry, ...(s.kitchenReturns || [])].slice(0, 1000),
+        }));
+        return { ok: true, id: logEntry.id };
       },
 
       recordManualUsage: ({ sessionId, itemId, qty, reason, dish, note, by }) => {

@@ -1728,7 +1728,8 @@ const INITIAL_STATE = {
   zones: ['Main Hall'],
   regions: ['Kitchen', 'Fryer Bar', 'Coffee Bar'],
   staff: [
-    { id: 'st-master', hasSystemAccess: true, username: 'master', name: 'Kanaf Admin', phone: '', role: 'Admin', customRoleId: 'role-admin', pin: '0000', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Master System Owner (Kanaf)' },
+    { id: 'st-master', hasSystemAccess: true, username: 'master', name: 'Master Admin', phone: '', role: 'Admin', customRoleId: 'role-admin', pin: '6112', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Master System Owner (Kanaf)' },
+    { id: 'st-kanaf-admin', hasSystemAccess: true, username: 'kanafadmin', name: 'Kanaf Admin', phone: '', role: 'Admin', customRoleId: 'role-kanaf-admin', pin: '1234', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Kanaf Admin' },
     { id: 'st-cashier', hasSystemAccess: true, username: 'kanafc', name: 'Kanaf Cashier', phone: '', role: 'Cashier', customRoleId: 'role-cashier', pin: '1111', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'POS Cashier (Kanaf)' },
     { id: 'st-kds', hasSystemAccess: true, username: 'kds', name: 'KDS', phone: '', role: 'Kitchen', customRoleId: 'role-kitchen', pin: '1113', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Kitchen / Coffee / Fryer Display' },
   ],
@@ -1747,6 +1748,7 @@ const INITIAL_STATE = {
   kitchenConsumption: [],
   kitchenManualUsage: [],
   kitchenCash: [],
+  kitchenReturns: [],
   shifts: [],
   activeShiftId: null,
   attendance: [],
@@ -1938,6 +1940,7 @@ function mergeMissingOpsFromBackup(targetState, backupState) {
     'kitchenConsumption',
     'kitchenManualUsage',
     'kitchenCash',
+    'kitchenReturns',
     'shifts',
     'serviceRequests',
     'invoices',
@@ -2047,29 +2050,24 @@ try {
     if (Array.isArray(serverState.inventory)) {
       serverState.inventory = serverState.inventory.filter((i) => i && !isLegacyDummyInventoryId(i.id));
     }
-    const OFFICIAL_SULTAN_CATS = [
-      'Spices', 'Baking', 'Dairy', 'Sauces', 'Beverage', 'Packaging', 'Dry Fruits & Nuts',
-      'Snacks & Biscuits', 'Vegetable', 'Grocery', 'Pulses & Lentils', 'Meat & Poultry',
-      'Sea Food', 'Canned & Preserved', 'Pasta', 'Stationary', 'Housekeeping', 'Ghee & Oil', 'Flour & Grains'
-    ];
-    const officialCatLowerSet = new Set(OFFICIAL_SULTAN_CATS.map((c) => c.toLowerCase()));
-    if (Array.isArray(serverState.deletedInventoryCategories)) {
-      serverState.deletedInventoryCategories = serverState.deletedInventoryCategories.filter(
-        (c) => !officialCatLowerSet.has(String(c || '').trim().toLowerCase())
-      );
-    }
+    // Respect explicitly deleted inventory categories on startup (never re-inject deleted categories)
     if (Array.isArray(serverState.inventoryCategories)) {
+      const delSet = new Set(
+        (Array.isArray(serverState.deletedInventoryCategories) ? serverState.deletedInventoryCategories : [])
+          .map((c) => String(c || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
       const seenCat = new Set();
-      const mergedOfficial = [];
-      for (const c of [...OFFICIAL_SULTAN_CATS, ...serverState.inventoryCategories]) {
+      const cleanedCats = [];
+      for (const c of serverState.inventoryCategories) {
         const clean = String(c || '').trim();
         if (!clean) continue;
         const lw = clean.toLowerCase();
-        if (seenCat.has(lw)) continue;
+        if (delSet.has(lw) || seenCat.has(lw)) continue;
         seenCat.add(lw);
-        mergedOfficial.push(clean);
+        cleanedCats.push(clean);
       }
-      serverState.inventoryCategories = mergedOfficial;
+      serverState.inventoryCategories = cleanedCats;
     }
     if (Array.isArray(serverState.stockMovements)) {
       serverState.stockMovements = serverState.stockMovements.filter(
@@ -12097,7 +12095,7 @@ function applyStateUpdate(partialState, senderId, originWs = null, options = {})
   // so they MUST NOT appear in allowedKeys (otherwise the generic else-branch clobbers lastSeq backwards!).
   let modified = false;
   let hasNewSessionRevocation = false;
-  const allowedKeys = ['systemSettings', 'deletedTicketIds', 'deletedTableIds', 'deletedFloorIds', 'floors', 'inventoryResetEpoch', 'deletedInventoryIds', 'deletedStorageZoneIds', 'deletedInventoryCategories', 'deletedRecordIds', 'shifts', 'activeShiftId', 'tableMoveLogs', 'lastTableMoveAlert', 'tickets', 'pendingTakeaways', 'tables', 'onlineOrders', 'pendingFloorOrderAlert', 'appUsers', 'appUserLogs', 'invoices', 'menuItems', 'categories', 'regions', 'zones', 'staff', 'attendance', 'salaryPayments', 'staffLedgerEntries', 'feedbacks', 'salesReturns', 'customers', 'referenceHeads', 'reservations', 'lastBillPaidAlert', 'lastFoodReadyAlert', 'cancelledOrderLogs', 'lastOrderCancelledAlert', 'serviceRequests', 'playlandTickets', 'playlandRides', 'inventory', 'storageZones', 'inventoryCategories', 'assetCategories', 'expenseCategories', 'stockMovements', 'chillerHandovers', 'expenses', 'journalEntries', 'customChartAccounts', 'feedback', 'unavailableItemIds', 'suppliers', 'purchaseOrders', 'supplierPayments', 'recipes', 'kitchenSessions', 'kitchenConsumption', 'kitchenManualUsage', 'kitchenCash', 'kitchenSettings', 'assets', 'damageRecords', 'roles', 'activeStaffSessions', 'revokedDeviceIds'];
+  const allowedKeys = ['systemSettings', 'deletedTicketIds', 'deletedTableIds', 'deletedFloorIds', 'floors', 'inventoryResetEpoch', 'deletedInventoryIds', 'deletedStorageZoneIds', 'deletedInventoryCategories', 'deletedRecordIds', 'shifts', 'activeShiftId', 'tableMoveLogs', 'lastTableMoveAlert', 'tickets', 'pendingTakeaways', 'tables', 'onlineOrders', 'pendingFloorOrderAlert', 'appUsers', 'appUserLogs', 'invoices', 'menuItems', 'categories', 'regions', 'zones', 'staff', 'attendance', 'salaryPayments', 'staffLedgerEntries', 'feedbacks', 'salesReturns', 'customers', 'referenceHeads', 'reservations', 'lastBillPaidAlert', 'lastFoodReadyAlert', 'cancelledOrderLogs', 'lastOrderCancelledAlert', 'serviceRequests', 'playlandTickets', 'playlandRides', 'inventory', 'storageZones', 'inventoryCategories', 'assetCategories', 'expenseCategories', 'stockMovements', 'chillerHandovers', 'expenses', 'journalEntries', 'customChartAccounts', 'feedback', 'unavailableItemIds', 'suppliers', 'purchaseOrders', 'supplierPayments', 'recipes', 'kitchenSessions', 'kitchenConsumption', 'kitchenManualUsage', 'kitchenCash', 'kitchenReturns', 'kitchenSettings', 'assets', 'damageRecords', 'roles', 'activeStaffSessions', 'revokedDeviceIds'];
   if (partialState.operationalDayStartAt !== undefined) {
     const incDayStart = Number(partialState.operationalDayStartAt || 0);
     const curDayStart = Number(serverState.operationalDayStartAt || 0);
@@ -14290,6 +14288,7 @@ function buildSlimCloudState() {
     kitchenConsumption: (serverState.kitchenConsumption || []).slice(0, 80),
     kitchenManualUsage: (serverState.kitchenManualUsage || []).slice(0, 80),
     kitchenCash: (serverState.kitchenCash || []).slice(0, 80),
+    kitchenReturns: (serverState.kitchenReturns || []).slice(0, 200),
     menuItems: serverState.menuItems || [],
     categories: serverState.categories || [],
     staff: serverState.staff || [],

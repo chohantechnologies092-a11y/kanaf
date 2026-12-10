@@ -346,6 +346,33 @@ export const ADMIN_PERMISSIONS: RolePermissions = {
   ...FULL_CRUD_PERMISSIONS,
 };
 
+export function isMasterAdminUser(user?: {
+  id?: string;
+  staffId?: string;
+  username?: string;
+  customRoleId?: string;
+} | null): boolean {
+  if (!user) return false;
+  return (
+    user.staffId === 'st-master' ||
+    user.id === 'st-master' ||
+    String(user.username || '').trim().toLowerCase() === 'master'
+  );
+}
+
+export function isMasterStaffMember(member?: {
+  id?: string;
+  username?: string;
+  customRoleId?: string;
+} | null): boolean {
+  if (!member) return false;
+  return (
+    member.id === 'st-master' ||
+    String(member.username || '').trim().toLowerCase() === 'master' ||
+    member.customRoleId === 'role-admin'
+  );
+}
+
 export const DEFAULT_ROLES: CustomRole[] = [
   {
     id: 'role-admin',
@@ -354,6 +381,19 @@ export const DEFAULT_ROLES: CustomRole[] = [
     description: 'Full unconstrained system authority over finance, staff, menu, and operations.',
     badgeColor: '#440112',
     icon: 'shield-checkmark',
+    isSystem: true,
+    baseRole: 'admin',
+    permissions: { ...ADMIN_PERMISSIONS },
+    createdAt: 1700000000000,
+    updatedAt: 1700000000000,
+  },
+  {
+    id: 'role-kanaf-admin',
+    name: 'Kanaf Admin',
+    urduName: ' ',
+    description: 'Branch admin access over POS, finance, inventory, menu, and staff (without System Logs, Settings, or App Orders).',
+    badgeColor: '#7C1D2E',
+    icon: 'shield-half',
     isSystem: true,
     baseRole: 'admin',
     permissions: { ...ADMIN_PERMISSIONS },

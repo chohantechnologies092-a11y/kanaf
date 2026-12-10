@@ -286,20 +286,7 @@ export const STORAGE_LOCATIONS = [
   'Packaging Store',
 ] as const;
 
-export const DEFAULT_STORAGE_ZONES: StorageZone[] = [
-  { id: 'sz-main-store', name: 'Main Central Store', urduName: ' ', type: 'main_store', description: 'Bulk inventory, receiving point & dry rations', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-extras-store', name: 'Extras Store', urduName: ' ', type: 'extras_store', description: 'Extra beverages, reserve cartons & backup supplies (Not in Floor Chillers)', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-juice-bar', name: 'Juice Bar Station', urduName: '  ', type: 'juice_bar', description: 'Fresh mocktails, shakes, syrups & bar ingredients', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-kitchen', name: 'Cooking Line / Kitchen', urduName: ' ', type: 'kitchen', description: 'Karahi, Handi, BBQ, Tandoor & Prep Stations', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-walkin-chiller', name: 'Walk-in Chiller', urduName: '  ', type: 'cold_room', description: 'Dairy, fresh vegetables & cold prep ingredients', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-freezer-1', name: 'Deep Freezer #1 (Meat)', urduName: ' ', type: 'freezer', description: 'Mutton, beef & marinated red meat storage', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-freezer-2', name: 'Deep Freezer #2 (Poultry)', urduName: ' ', type: 'freezer', description: 'Chicken, fish, fries & frozen items', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-dry-a', name: 'Dry Ration Store - Shelf A', urduName: '   ', type: 'main_store', description: 'Rice, flour, grains, pulses & cooking oil', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-dry-b', name: 'Dry Ration Store - Shelf B', urduName: '   ', type: 'main_store', description: 'Canned goods, sauces, pastes & bakery supplies', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-spices', name: 'Spice & Masala Rack', urduName: ' ', type: 'kitchen', description: 'Whole spices, Kanaf special masalas & dry herbs', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-bev-cold', name: 'Beverage Cold Room', urduName: '  ', type: 'cold_room', description: 'Bulk cold drink crates before floor chiller refill', isActive: true, isSystem: true, createdAt: 1700000000000, updatedAt: 1700000000000 },
-  { id: 'sz-packaging', name: 'Packaging Store', urduName: ' ', type: 'packaging', description: 'Takeaway boxes, bags, foil, napkins & disposables', isActive: true, isSystem: false, createdAt: 1700000000000, updatedAt: 1700000000000 },
-];
+export const DEFAULT_STORAGE_ZONES: StorageZone[] = [];
 
 export const CHILLER_FLOORS = [
   'Ground Floor',
@@ -1022,7 +1009,7 @@ function ensureOfficialSultanCatalog(
   const cleanedDelCats = Array.isArray(rawDelCats)
     ? rawDelCats.filter((c) => {
         const lw = String(c || '').trim().toLowerCase();
-        return lw && !OFFICIAL_SULTAN_CAT_SET.has(lw) && !usedInvCats.has(lw);
+        return lw && !usedInvCats.has(lw);
       })
     : [];
   const delCatLower = new Set(cleanedDelCats.map((c) => c.toLowerCase()));
@@ -1034,7 +1021,7 @@ function ensureOfficialSultanCatalog(
     if (!clean) return;
     const lw = clean.toLowerCase();
     if (OLD_PLACEHOLDER_CAT_SET.has(lw) && !usedInvCats.has(lw)) return;
-    if (delCatLower.has(lw) && !usedInvCats.has(lw) && !OFFICIAL_SULTAN_CAT_SET.has(lw)) return;
+    if (delCatLower.has(lw) && !usedInvCats.has(lw)) return;
     if (seenCats.has(lw)) return;
     seenCats.add(lw);
     mergedCats.push(clean);
@@ -1253,7 +1240,7 @@ export const useOpsStore = create<OpsState>()(
           if (!target) return state;
           const remaining = current.filter((z) => z.id !== id);
           return {
-            storageZones: remaining.length > 0 ? remaining : [...DEFAULT_STORAGE_ZONES],
+            storageZones: remaining,
             deletedStorageZoneIds: Array.from(new Set([...(state.deletedStorageZoneIds || []), id])).slice(-300),
             inventory: state.inventory.map((it) =>
               it.location === target.name
@@ -2995,11 +2982,9 @@ export const useOpsStore = create<OpsState>()(
             }
           }
 
-          if (Array.isArray(remote.storageZones) && remote.storageZones.length > 0) {
+          if (Array.isArray(remote.storageZones)) {
             const zMap = new Map<string, StorageZone>();
-            const baseZones = Array.isArray(state.storageZones) && state.storageZones.length > 0
-              ? state.storageZones
-              : DEFAULT_STORAGE_ZONES;
+            const baseZones = Array.isArray(state.storageZones) ? state.storageZones : [];
             baseZones.forEach((z) => {
               if (z && z.id && !delZoneSet.has(z.id)) zMap.set(z.id, z);
             });

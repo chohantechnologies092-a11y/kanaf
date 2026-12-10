@@ -20,6 +20,7 @@ import {
   StaffLedgerEntryType,
 } from '../../store/restaurantStore';
 import { useAuthStore } from '../../store/authStore';
+import { isMasterAdminUser, isMasterStaffMember } from '../../store/roleStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { broadcastImmediately } from '../../services/syncService';
 import {
@@ -40,7 +41,9 @@ export default function PayrollTab({ canViewSalaries = true }: PayrollTabProps) 
 
   const systemSettings = useSettingsStore((state) => state.settings);
   const currentUser = useAuthStore((state) => state.user);
-  const staff = useRestaurantStore((state) => state.staff) || [];
+  const isMaster = isMasterAdminUser(currentUser);
+  const rawStaff = useRestaurantStore((state) => state.staff) || [];
+  const staff = isMaster ? rawStaff : rawStaff.filter((s) => !isMasterStaffMember(s));
   const attendance = useRestaurantStore((state) => state.attendance) || [];
   const salaryPayments = useRestaurantStore((state) => state.salaryPayments) || [];
   const staffLedgerEntries = useRestaurantStore((state) => state.staffLedgerEntries) || [];

@@ -86,6 +86,8 @@ export type SessionLine = {
   costPerUnit: number;
   /** Physical count at end of day (entered by chef). */
   returned?: number;
+  /** Quantity directly returned from kitchen back to store inventory during/after handover. */
+  returnedToStore?: number;
   /** Expected on hand frozen when the chef submitted the closing count. */
   expectedAtClose?: number;
   variance?: number;
@@ -218,12 +220,30 @@ export type KitchenSettings = {
   categoryTemplates: Record<string, CategoryTemplate>;
 };
 
+export type KitchenReturnLog = {
+  id: string;
+  sessionId: string;
+  dayLabel: string;
+  headChef: string;
+  itemId: string;
+  itemName: string;
+  category: string;
+  unit: string;
+  qtyReturned: number;
+  costPerUnit: number;
+  valueReturned: number;
+  reason: string;
+  returnedBy: string;
+  at: number;
+};
+
 export type KitchenData = {
   recipes: Recipe[];
   kitchenSessions: KitchenSession[];
   kitchenConsumption: ConsumptionEntry[];
   kitchenManualUsage: ManualUsage[];
   kitchenCash: CashEntry[];
+  kitchenReturns?: KitchenReturnLog[];
   kitchenSettings: KitchenSettings;
 };
 

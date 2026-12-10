@@ -656,7 +656,7 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
     setEditingSupplier(null);
     setFormSupplierType('inventory');
     setFormName('');
-    setFormCategory('Meat & Poultry');
+    setFormCategory('Other');
     setFormContactPerson('');
     setFormPhone('');
     setFormWhatsapp('');
@@ -1490,48 +1490,6 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
             </View>
           </View>
 
-          {/* Supplier Type Tabs: All vs Inventory vs Assets */}
-          <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
-            <TouchableOpacity
-              style={[styles.typeFilterPill, typeFilter === 'all' && styles.typeFilterPillActiveAll]}
-              onPress={() => {
-                setTypeFilter('all');
-                setCategoryFilter('All');
-              }}
-            >
-              <Ionicons name="apps" size={13} color={typeFilter === 'all' ? '#FFFFFF' : '#475569'} style={{ marginRight: 3 }} />
-              <Text style={[styles.typeFilterPillText, typeFilter === 'all' && { color: '#FFFFFF', fontWeight: '800' }]}>
-                All Types ({suppliers.length})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.typeFilterPill, typeFilter === 'inventory' && styles.typeFilterPillActiveInv]}
-              onPress={() => {
-                setTypeFilter('inventory');
-                setCategoryFilter('All');
-              }}
-            >
-              <Ionicons name="cube" size={13} color={typeFilter === 'inventory' ? '#FFFFFF' : '#059669'} style={{ marginRight: 3 }} />
-              <Text style={[styles.typeFilterPillText, typeFilter === 'inventory' && { color: '#FFFFFF', fontWeight: '800' }]}>
-                📦 Raw Inventory ({inventorySuppliersCount})
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.typeFilterPill, typeFilter === 'assets' && styles.typeFilterPillActiveAst]}
-              onPress={() => {
-                setTypeFilter('assets');
-                setCategoryFilter('All');
-              }}
-            >
-              <Ionicons name="business" size={13} color={typeFilter === 'assets' ? '#FFFFFF' : '#2563EB'} style={{ marginRight: 3 }} />
-              <Text style={[styles.typeFilterPillText, typeFilter === 'assets' && { color: '#FFFFFF', fontWeight: '800' }]}>
-                🏢 Capital Assets ({assetSuppliersCount})
-              </Text>
-            </TouchableOpacity>
-          </View>
-
           {/* Quick Balance Status Pills */}
           <View style={styles.balancePillsRow}>
             <TouchableOpacity
@@ -1563,54 +1521,6 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
               </Text>
             </TouchableOpacity>
           </View>
-
-          {/* Category Tabs Row */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryTabsRow}>
-            <TouchableOpacity
-              style={[styles.categoryTab, categoryFilter === 'All' && styles.categoryTabSelected]}
-              onPress={() => setCategoryFilter('All')}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.categoryTabText, categoryFilter === 'All' && styles.categoryTabTextSelected]}>
-                All Categories ({typeFilter === 'all' ? suppliers.length : typeFilter === 'inventory' ? inventorySuppliersCount : assetSuppliersCount})
-              </Text>
-            </TouchableOpacity>
-
-            {(typeFilter === 'assets' ? assetCategories : SUPPLIER_CATEGORIES).map((cat) => {
-              const theme = typeFilter === 'assets'
-                ? (ASSET_THEMES[cat as AssetCategory] || { accent: '#2563EB', bg: '#DBEAFE', text: '#1E40AF', icon: 'business' as any, urdu: '' })
-                : (CATEGORY_THEMES[cat as SupplierCategory] || CATEGORY_THEMES['Other']);
-              const count = suppliers.filter((s) => s.category === cat).length;
-              const isSelected = categoryFilter === cat;
-
-              return (
-                <TouchableOpacity
-                  key={cat}
-                  style={[
-                    styles.categoryTab,
-                    isSelected && { backgroundColor: theme.accent, borderColor: theme.accent },
-                  ]}
-                  onPress={() => setCategoryFilter(cat)}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons
-                    name={theme.icon}
-                    size={13}
-                    color={isSelected ? '#FFFFFF' : theme.text}
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text
-                    style={[
-                      styles.categoryTabText,
-                      isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: '#475569' },
-                    ]}
-                  >
-                    {cat} ({count})
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
         </View>
 
         {/* Results Counter & Reset */}
@@ -1655,7 +1565,7 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
             {!isMobile && (
               <View style={styles.tableHeaderRow}>
                 <View style={[styles.thCol, { flex: 2.6, minWidth: 210 }]}>
-                  <Text style={styles.thText}>SUPPLIER & CATEGORY</Text>
+                  <Text style={styles.thText}>SUPPLIER</Text>
                 </View>
                 <View style={[styles.thCol, { flex: 2.0, minWidth: 170 }]}>
                   <Text style={styles.thText}>CONTACT & CITY</Text>
@@ -1692,28 +1602,16 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                     {/* Top Row: Avatar + Name + Category on left; Balance on right */}
                     <View style={styles.mobileCardTopRow}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                        <View style={[styles.avatarCompact, { backgroundColor: theme.bg, borderColor: theme.accent }]}>
-                          <Ionicons name={theme.icon} size={15} color={theme.accent} />
+                        <View style={[styles.avatarCompact, { backgroundColor: '#FDF2F4', borderColor: '#440112' }]}>
+                          <Ionicons name="storefront-outline" size={15} color="#440112" />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.rowSupName} numberOfLines={1}>{sup.name}</Text>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
-                            <View style={[styles.typeBadge, isAsset ? styles.typeBadgeAsset : styles.typeBadgeInventory]}>
-                              <Ionicons
-                                name={isAsset ? 'business' : 'cube'}
-                                size={10}
-                                color={isAsset ? '#1E40AF' : '#065F46'}
-                              />
-                              <Text style={[styles.typeBadgeText, isAsset ? styles.typeBadgeTextAsset : styles.typeBadgeTextInventory]}>
-                                {isAsset ? 'Assets' : 'Inventory'}
-                              </Text>
-                            </View>
-                            <View style={[styles.categoryBadgeCompact, { backgroundColor: theme.bg, borderColor: theme.accent }]}>
-                              <Text style={[styles.categoryBadgeCompactText, { color: theme.text }]}>
-                                {sup.category}
-                              </Text>
-                            </View>
-                          </View>
+                          {sup.contactPerson ? (
+                            <Text style={styles.rowContactPerson} numberOfLines={1}>
+                              {sup.contactPerson}
+                            </Text>
+                          ) : null}
                         </View>
                       </View>
 
@@ -1811,35 +1709,18 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                   ]}
                   {...(Platform.OS === 'web' ? ({ className: 'interactive-table-row' } as any) : {})}
                 >
-                  {/* 1. Supplier & Category */}
+                  {/* 1. Supplier */}
                   <View style={[styles.rowCol, { flex: 2.6, minWidth: 210, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
-                    <View style={[styles.avatarCompact, { backgroundColor: theme.bg, borderColor: theme.accent }]}>
-                      <Ionicons name={theme.icon} size={16} color={theme.accent} />
+                    <View style={[styles.avatarCompact, { backgroundColor: '#FDF2F4', borderColor: '#440112' }]}>
+                      <Ionicons name="storefront-outline" size={16} color="#440112" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowSupName} numberOfLines={1}>{sup.name}</Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
-                        <View style={[styles.typeBadge, isAsset ? styles.typeBadgeAsset : styles.typeBadgeInventory]}>
-                          <Ionicons
-                            name={isAsset ? 'business' : 'cube'}
-                            size={10}
-                            color={isAsset ? '#1E40AF' : '#065F46'}
-                          />
-                          <Text style={[styles.typeBadgeText, isAsset ? styles.typeBadgeTextAsset : styles.typeBadgeTextInventory]}>
-                            {isAsset ? 'Assets' : 'Inventory'}
-                          </Text>
-                        </View>
-                        <View style={[styles.categoryBadgeCompact, { backgroundColor: theme.bg, borderColor: theme.accent }]}>
-                          <Text style={[styles.categoryBadgeCompactText, { color: theme.text }]}>
-                            {sup.category}
-                          </Text>
-                        </View>
-                        {sup.contactPerson ? (
-                          <Text style={styles.rowContactPerson} numberOfLines={1}>
-                            {sup.contactPerson}
-                          </Text>
-                        ) : null}
-                      </View>
+                      {sup.contactPerson ? (
+                        <Text style={[styles.rowContactPerson, { marginTop: 2 }]} numberOfLines={1}>
+                          {sup.contactPerson}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
 
@@ -1975,34 +1856,13 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                 {/* Dossier Header */}
                 <View style={styles.dossierHeader}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                    <View style={[styles.dossierAvatar, { backgroundColor: (ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.bg || '#F1F5F9' }]}>
-                      <Ionicons
-                        name={(ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.icon || 'business'}
-                        size={22}
-                        color={(ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.accent || '#440112'}
-                      />
+                    <View style={[styles.dossierAvatar, { backgroundColor: '#FDF2F4' }]}>
+                      <Ionicons name="storefront-outline" size={22} color="#440112" />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <Text style={styles.dossierName}>{dossierSupplier.name}</Text>
-                        <View style={[styles.typeBadge, dossierSupplier.supplierType === 'assets' ? styles.typeBadgeAsset : styles.typeBadgeInventory]}>
-                          <Ionicons
-                            name={dossierSupplier.supplierType === 'assets' ? 'business' : 'cube'}
-                            size={10}
-                            color={dossierSupplier.supplierType === 'assets' ? '#1E40AF' : '#065F46'}
-                          />
-                          <Text style={[styles.typeBadgeText, dossierSupplier.supplierType === 'assets' ? styles.typeBadgeTextAsset : styles.typeBadgeTextInventory]}>
-                            {dossierSupplier.supplierType === 'assets' ? 'Assets' : 'Inventory'}
-                          </Text>
-                        </View>
-                        <View style={[styles.categoryBadgeCompact, { backgroundColor: (ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.bg, borderColor: (ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.accent }]}>
-                          <Text style={[styles.categoryBadgeCompactText, { color: (ASSET_THEMES[dossierSupplier.category] || CATEGORY_THEMES[dossierSupplier.category as SupplierCategory] || CATEGORY_THEMES['Other'])?.text }]}>
-                            {dossierSupplier.category}
-                          </Text>
-                        </View>
-                      </View>
+                      <Text style={styles.dossierName}>{dossierSupplier.name}</Text>
                       <Text style={styles.dossierPhone}>
-                        {dossierSupplier.phone} {dossierSupplier.contactPerson ? `${dossierSupplier.contactPerson}` : ''} • {dossierSupplier.city || 'Lahore'}
+                        {dossierSupplier.phone} {dossierSupplier.contactPerson ? `• ${dossierSupplier.contactPerson}` : ''} • {dossierSupplier.city || 'Lahore'}
                       </Text>
                     </View>
                   </View>
@@ -2200,18 +2060,6 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                       ) : (
                         <Text style={styles.dossierSectionBody}>      </Text>
                       )}
-
-                      <Text style={[styles.dossierSectionHeading, { marginTop: 14 }]}>Supplied Raw Materials</Text>
-                      <View style={styles.tagsRow}>
-                        {(dossierSupplier.suppliedItems && dossierSupplier.suppliedItems.length > 0
-                          ? dossierSupplier.suppliedItems
-                          : ['General Kitchen Supplies']
-                        ).map((item, idx) => (
-                          <View key={idx} style={styles.tagBadge}>
-                            <Text style={styles.tagBadgeText}>#{item}</Text>
-                          </View>
-                        ))}
-                      </View>
 
                       <Text style={[styles.dossierSectionHeading, { marginTop: 14 }]}>Address & Notes</Text>
                       <Text style={styles.dossierSectionBody}>
@@ -2783,108 +2631,13 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
             </View>
 
             <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false}>
-              {/* 1. Supplier Type Toggle: Inventory vs Assets */}
-              <Text style={styles.formLabel}>Supplier Module Type *</Text>
-              <View style={styles.typeToggleContainer}>
-                <TouchableOpacity
-                  style={[
-                    styles.typeToggleBtn,
-                    formSupplierType === 'inventory' && styles.typeToggleBtnActiveInv,
-                  ]}
-                  onPress={() => {
-                    setFormSupplierType('inventory');
-                    setFormCategory('Meat & Poultry');
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.typeToggleIconWrap, { backgroundColor: formSupplierType === 'inventory' ? '#059669' : '#E2E8F0' }]}>
-                    <Ionicons
-                      name="cube"
-                      size={18}
-                      color={formSupplierType === 'inventory' ? '#FFFFFF' : '#64748B'}
-                    />
-                  </View>
-                  <View style={{ marginLeft: 8, flex: 1 }}>
-                    <Text
-                      style={[
-                        styles.typeToggleBtnTitle,
-                        formSupplierType === 'inventory' && styles.typeToggleBtnTitleActiveInv,
-                      ]}
-                    >
-                      📦 Raw Inventory
-                    </Text>
-                    <Text style={styles.typeToggleBtnSub}>
-                           
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.typeToggleBtn,
-                    formSupplierType === 'assets' && styles.typeToggleBtnActiveAst,
-                  ]}
-                  onPress={() => {
-                    setFormSupplierType('assets');
-                    setFormCategory(assetCategories[0] || ASSET_CATEGORIES[0]);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <View style={[styles.typeToggleIconWrap, { backgroundColor: formSupplierType === 'assets' ? '#2563EB' : '#E2E8F0' }]}>
-                    <Ionicons
-                      name="business"
-                      size={18}
-                      color={formSupplierType === 'assets' ? '#FFFFFF' : '#64748B'}
-                    />
-                  </View>
-                  <View style={{ marginLeft: 8, flex: 1 }}>
-                    <Text
-                      style={[
-                        styles.typeToggleBtnTitle,
-                        formSupplierType === 'assets' && styles.typeToggleBtnTitleActiveAst,
-                      ]}
-                    >
-                      🏢 Capital Assets
-                    </Text>
-                    <Text style={styles.typeToggleBtnSub}>
-                           
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-
               <Text style={styles.formLabel}>Company / Supplier Name *</Text>
               <TextInput
                 style={styles.formInput}
-                placeholder={formSupplierType === 'assets' ? 'e.g. Royal Crockery & Machinery Ltd' : 'e.g. Al-Madina Fresh Poultry Ltd'}
+                placeholder="e.g. Al-Madina Traders"
                 placeholderTextColor="#94A3B8"
                 value={formName}
                 onChangeText={setFormName}
-              />
-
-              <RoyalDropdown
-                label={formSupplierType === 'assets' ? 'Asset Category' : 'Supply Category'}
-                required
-                icon={
-                  formSupplierType === 'assets'
-                    ? ((ASSET_THEMES[formCategory]?.icon || 'business-outline') as keyof typeof Ionicons.glyphMap)
-                    : ((CATEGORY_THEMES[formCategory as SupplierCategory]?.icon || 'restaurant') as keyof typeof Ionicons.glyphMap)
-                }
-                placeholder={formSupplierType === 'assets' ? 'Select asset category...' : 'Select supply category...'}
-                options={supplierCategoryOptions}
-                value={formCategory}
-                onSelect={(cat) => setFormCategory(cat)}
-                searchable
-                triggerStyle={{
-                  backgroundColor: '#F8FAFC',
-                  borderColor: '#CBD5E1',
-                  borderWidth: 1,
-                  borderRadius: 8,
-                  paddingHorizontal: 10,
-                  paddingVertical: 8,
-                  minHeight: 40,
-                }}
-                style={{ marginBottom: 10, zIndex: 30 }}
               />
 
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -2945,216 +2698,6 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
                 onChangeText={setFormCurrentBalance}
                 keyboardType="numeric"
               />
-
-              {/* Supplied Items / Assets with Interactive Quick Chips & Qty / Price */}
-              <View style={{ marginBottom: 12 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <Text style={[styles.formLabel, { marginBottom: 0 }]}>
-                    {formSupplierType === 'assets'
-                      ? 'Supplied Assets & Equipment'
-                      : 'Supplied Raw Materials & Inventory'}
-                  </Text>
-                  {availableItemsForSupplier.length > 0 && (
-                    <TouchableOpacity
-                      onPress={addAllCategoryItemsToSupplier}
-                      style={{
-                        backgroundColor: '#440112',
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 6,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      <Ionicons name="duplicate-outline" size={12} color="#FFFFFF" />
-                      <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' }}>
-                        + Add All ({availableItemsForSupplier.length})
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-
-                {availableItemsForSupplier.length > 0 && (
-                  <View style={styles.quickChipsBox}>
-                    <Text style={styles.quickChipsHeading}>
-                      {formSupplierType === 'assets'
-                        ? `👇 [${formCategory}]       :`
-                        : `👇 [${formCategory}]         :`}
-                    </Text>
-                    <ScrollView style={{ maxHeight: 110 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 2 }}>
-                        {availableItemsForSupplier.map((itemName) => {
-                          const isSelected = formItemRows.some((r) => r.name.toLowerCase() === itemName.toLowerCase()) ||
-                            formSuppliedItemsArray.includes(itemName.trim().toLowerCase());
-                          return (
-                            <TouchableOpacity
-                              key={itemName}
-                              onPress={() => toggleItemInFormRows(itemName)}
-                              style={[styles.itemChip, isSelected && styles.itemChipSelected]}
-                            >
-                              <Ionicons
-                                name={isSelected ? 'checkmark-circle' : 'add-circle-outline'}
-                                size={13}
-                                color={isSelected ? '#047857' : '#64748B'}
-                              />
-                              <Text style={[styles.itemChipText, isSelected && styles.itemChipTextSelected]}>
-                                {itemName}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    </ScrollView>
-                  </View>
-                )}
-
-                {/* Selected Item Rows with Qty & Unit Price */}
-                {formItemRows.length > 0 && (
-                  <View style={{ marginTop: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#1E293B', marginBottom: 6 }}>
-                      Selected Items ({formItemRows.length}) — Specify Qty & Purchase Price:
-                    </Text>
-
-                    {formItemRows.map((row, idx) => {
-                      const q = parseFloat(row.quantity) || 0;
-                      const p = parseFloat(row.unitPrice) || 0;
-                      const subtotal = q * p;
-
-                      return (
-                        <View
-                          key={row.id}
-                          style={{
-                            backgroundColor: '#F8FAFC',
-                            borderWidth: 1,
-                            borderColor: '#E2E8F0',
-                            borderRadius: 6,
-                            padding: 8,
-                            marginBottom: 6,
-                          }}
-                        >
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              <View style={{ backgroundColor: '#E2E8F0', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3 }}>
-                                <Text style={{ fontSize: 10, fontWeight: '800', color: '#475569' }}>#{idx + 1}</Text>
-                              </View>
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>{row.name}</Text>
-                            </View>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                              <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#047857' }}>
-                                Rs. {subtotal.toLocaleString()}
-                              </Text>
-                              <TouchableOpacity
-                                onPress={() => setFormItemRows(formItemRows.filter((_, i) => i !== idx))}
-                                style={{ padding: 2 }}
-                              >
-                                <Ionicons name="trash-outline" size={14} color="#EF4444" />
-                              </TouchableOpacity>
-                            </View>
-                          </View>
-
-                          <View style={{ flexDirection: 'row', gap: 8 }}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B', marginBottom: 2 }}>
-                                Quantity ({row.unit || 'units'})
-                              </Text>
-                              <TextInput
-                                style={{
-                                  backgroundColor: '#FFFFFF',
-                                  borderWidth: 1,
-                                  borderColor: '#CBD5E1',
-                                  borderRadius: 4,
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 4,
-                                  fontSize: 12,
-                                  color: '#0F172A',
-                                }}
-                                placeholder="1"
-                                placeholderTextColor="#94A3B8"
-                                keyboardType="numeric"
-                                value={row.quantity}
-                                onChangeText={(val) => {
-                                  setFormItemRows(formItemRows.map((r, i) => (i === idx ? { ...r, quantity: val } : r)));
-                                }}
-                              />
-                            </View>
-
-                            <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B', marginBottom: 2 }}>
-                                Unit Price (PKR)
-                              </Text>
-                              <TextInput
-                                style={{
-                                  backgroundColor: '#FFFFFF',
-                                  borderWidth: 1,
-                                  borderColor: '#CBD5E1',
-                                  borderRadius: 4,
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 4,
-                                  fontSize: 12,
-                                  color: '#0F172A',
-                                }}
-                                placeholder="e.g. 500"
-                                placeholderTextColor="#94A3B8"
-                                keyboardType="numeric"
-                                value={row.unitPrice}
-                                onChangeText={(val) => {
-                                  setFormItemRows(formItemRows.map((r, i) => (i === idx ? { ...r, unitPrice: val } : r)));
-                                }}
-                              />
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })}
-
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setFormItemRows([
-                            ...formItemRows,
-                            {
-                              id: `sup-item-${Date.now()}-${formItemRows.length + 1}`,
-                              name: '',
-                              category: formCategory,
-                              unit: formSupplierType === 'assets' ? 'unit' : 'kg',
-                              quantity: '1',
-                              unitPrice: '',
-                            },
-                          ]);
-                        }}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                      >
-                        <Ionicons name="add-circle" size={14} color="#440112" />
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#440112' }}>+ Add Custom Item</Text>
-                      </TouchableOpacity>
-
-                      <Text style={{ fontSize: 12, fontWeight: '900', color: '#B45309' }}>
-                        Total Value: Rs. {formItemsTotalValue.toLocaleString()}
-                      </Text>
-                    </View>
-
-                    {formItemsTotalValue > 0 && (
-                      <TouchableOpacity
-                        onPress={() => setFormCurrentBalance(String(formItemsTotalValue))}
-                        style={{
-                          backgroundColor: '#FEF3C7',
-                          borderWidth: 1,
-                          borderColor: '#FDE68A',
-                          borderRadius: 6,
-                          paddingVertical: 5,
-                          alignItems: 'center',
-                          marginTop: 8,
-                        }}
-                      >
-                        <Text style={{ fontSize: 11, fontWeight: '800', color: '#92400E' }}>
-                          ⚡ Apply Rs. {formItemsTotalValue.toLocaleString()} as Opening Balance Due
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
-              </View>
 
               <Text style={[styles.formLabel, { marginTop: 12, fontWeight: '800', color: '#440112' }]}>
                 Bank Account Details
@@ -3226,7 +2769,7 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
 
             {voucherPayment && (
               <View style={styles.voucherReceiptBox}>
-                <Text style={styles.voucherHeaderTitle}>KANAF & BAR B Q</Text>
+                <Text style={styles.voucherHeaderTitle}>Kanaf Cafe & Bakers</Text>
                 <Text style={styles.voucherHeaderSub}>Official Vendor Payment Voucher</Text>
                 <Text style={styles.voucherDashedLine}>--------------------------------------</Text>
 

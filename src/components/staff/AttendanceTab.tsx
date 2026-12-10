@@ -18,6 +18,8 @@ import {
   AttendanceRecord,
 } from '../../store/restaurantStore';
 import { broadcastImmediately } from '../../services/syncService';
+import { useAuthStore } from '../../store/authStore';
+import { isMasterAdminUser, isMasterStaffMember } from '../../store/roleStore';
 
 const STATUS_CONFIG: Record<
   StaffAttendanceStatus,
@@ -34,7 +36,10 @@ export default function AttendanceTab() {
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
-  const staff = useRestaurantStore((state) => state.staff) || [];
+  const currentUser = useAuthStore((state) => state.user);
+  const isMaster = isMasterAdminUser(currentUser);
+  const rawStaff = useRestaurantStore((state) => state.staff) || [];
+  const staff = isMaster ? rawStaff : rawStaff.filter((s) => !isMasterStaffMember(s));
   const attendance = useRestaurantStore((state) => state.attendance) || [];
   const markAttendance = useRestaurantStore((state) => state.markAttendance);
 

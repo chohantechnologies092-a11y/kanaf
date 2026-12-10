@@ -28,8 +28,11 @@ import {
   StaffStatus,
   useRestaurantStore,
 } from '../../store/restaurantStore';
+import { useAuthStore } from '../../store/authStore';
 import {
   BaseRoleType,
+  isMasterAdminUser,
+  isMasterStaffMember,
   useRolePermissions,
   useRoleStore,
 } from '../../store/roleStore';
@@ -72,11 +75,13 @@ export default function StaffManagementScreen({
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
 
+  const authUser = useAuthStore((s) => s.user);
+  const isMaster = isMasterAdminUser(authUser);
   const { can, canAddStaff, canEditStaff, canDeleteStaff } = useRolePermissions();
   const canViewSensitiveSalaries = role === 'admin' || can('canViewRevenue');
 
   const rawStaff = useRestaurantStore((state) => state.staff) || [];
-  const staff = rawStaff.filter((s) => !isLegacyDummyStaff(s));
+  const staff = rawStaff.filter((s) => !isLegacyDummyStaff(s) && (isMaster || !isMasterStaffMember(s)));
   const tables = useRestaurantStore((state) => state.tables) || [];
   const zones = useRestaurantStore((state) => state.zones) || [];
   const addStaff = useRestaurantStore((state) => state.addStaff);
@@ -114,7 +119,10 @@ export default function StaffManagementScreen({
     }
   }, [rawStaff]);
 
-  const { roles, addRole } = useRoleStore();
+  const { roles: allRoles, addRole } = useRoleStore();
+  const roles = isMaster
+    ? allRoles
+    : allRoles.filter((r) => r.id !== 'role-admin');
   const systemSettings = useSettingsStore((s) => s.settings);
 
   const [activeTab, setActiveTab] = useState<'staff' | 'attendance' | 'payroll'>('staff');
@@ -1405,7 +1413,7 @@ export default function StaffManagementScreen({
                         {showInlineRoleCreator ? 'Close' : '+ Add New Role'}
                       </Text>
                     </TouchableOpacity>
-                    {role === 'admin' && (
+                    {role === 'admin' && isMaster && (
                       <TouchableOpacity
                         onPress={() => {
                           setModalVisible(false);

@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import FullscreenButton from '../components/FullscreenButton';
+import SultanLogo from '../components/SultanLogo';
 import { SULTAN_LOGO_BASE64 } from '../constants/logoBase64';
 import {
   DenominationBreakdownPills,
@@ -3615,11 +3616,7 @@ export default function ShiftManagementScreen() {
                 }}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                  <Image
-                    source={{ uri: SULTAN_LOGO_BASE64 }}
-                    style={{ width: 44, height: 44 }}
-                    resizeMode="contain"
-                  />
+                  <SultanLogo width={44} height={44} />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <Text style={{ color: '#F7EAD7', fontSize: 16, fontWeight: '900' }}>

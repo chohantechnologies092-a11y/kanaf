@@ -33,7 +33,7 @@ import { useKitchenStore } from '../../store/kitchenStore';
 import { useOpsStore } from '../../store/opsStore';
 import { usePlaylandStore } from '../../store/playlandStore';
 import { useRestaurantStore } from '../../store/restaurantStore';
-import { useRolePermissions } from '../../store/roleStore';
+import { isMasterAdminUser, useRolePermissions } from '../../store/roleStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useShiftStore } from '../../store/shiftStore';
 import { getEffectiveBusinessDayStart, getOperationalDayDescriptor } from '../../utils/shiftReportHelpers';
@@ -3537,14 +3537,16 @@ export default function ReportsScreen() {
                       </Text>
                     </View>
                   </View>
-                  <TouchableOpacity
-                    style={styles.inlinePdfBtn}
-                    onPress={() => router.push('/admin/system-logs' as any)}
-                    activeOpacity={0.82}
-                  >
-                    <Ionicons name="terminal-outline" size={14} color={LIGHT.burgundy} />
-                    <Text style={styles.inlinePdfBtnText}>Full System Logs</Text>
-                  </TouchableOpacity>
+                  {isMasterAdminUser(user) && (
+                    <TouchableOpacity
+                      style={styles.inlinePdfBtn}
+                      onPress={() => router.push('/admin/system-logs' as any)}
+                      activeOpacity={0.82}
+                    >
+                      <Ionicons name="terminal-outline" size={14} color={LIGHT.burgundy} />
+                      <Text style={styles.inlinePdfBtnText}>Full System Logs</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
 
                 {financialData.periodTableMoves.length === 0 ? (

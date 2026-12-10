@@ -50,6 +50,8 @@ import { broadcastImmediately, getActiveServerHttpUrl } from '../services/syncSe
 import SultanLogo from '../components/SultanLogo';
 import { SULTAN_LOGO_BASE64 } from '../constants/logoBase64';
 import { COMMON_INVENTORY_BY_CATEGORY } from './SuppliersScreen';
+import KitchenHandoverScreen from './KitchenHandoverScreen';
+import { useKitchenStore } from '../store/kitchenStore';
 
 const UNITS = ['kg', 'Liters', 'bottles', 'packs', 'grams', 'cylinders', 'pcs', 'cartons', 'crates', 'bags', 'Tins'];
 
@@ -57,7 +59,7 @@ interface Props {
   backRoute?: string;
 }
 
-type TabType = 'raw' | 'zones' | 'chillers' | 'beverages' | 'receiving' | 'expiries' | 'lowstock' | 'movements' | 'dishes';
+type TabType = 'raw' | 'zones' | 'handover' | 'chillers' | 'beverages' | 'receiving' | 'expiries' | 'lowstock' | 'movements' | 'dishes';
 
 export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Props) {
   const router = useRouter();
@@ -84,6 +86,11 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
   const storedCategories = useOpsStore((s) => s.inventoryCategories);
   const stockMovements = useOpsStore((s) => s.stockMovements);
   const suppliers = useOpsStore((s) => s.suppliers);
+  const kitchenSessions = useKitchenStore((s) => s.kitchenSessions);
+  const issuedHandoverCount = useMemo(
+    () => kitchenSessions.filter((s) => s.status !== 'draft' && s.status !== 'cancelled').length,
+    [kitchenSessions]
+  );
   const addInventoryItem = useOpsStore((s) => s.addInventoryItem);
   const updateInventoryItem = useOpsStore((s) => s.updateInventoryItem);
   const deleteInventoryItem = useOpsStore((s) => s.deleteInventoryItem);
@@ -115,16 +122,13 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
   }, [storedCategories, deletedCategories, inventory]);
 
   const activeStorageZones = useMemo(() => {
-    const base = Array.isArray(storedZones) && storedZones.length > 0
-      ? storedZones
-      : [...DEFAULT_STORAGE_ZONES];
-    return base;
+    return Array.isArray(storedZones) ? storedZones : [];
   }, [storedZones]);
 
   const allStorageZoneNames = useMemo(() => {
     const fromZones = activeStorageZones.filter((z) => z.isActive !== false).map((z) => z.name);
     const used = inventory.map((i) => i.location).filter((l): l is string => Boolean(l));
-    return Array.from(new Set([...fromZones, ...STORAGE_LOCATIONS, ...used]));
+    return Array.from(new Set([...fromZones, ...used]));
   }, [activeStorageZones, inventory]);
 
   const allChillerFloors = useMemo(() => {
@@ -1098,7 +1102,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     setShowInlineZoneCreator(false);
     setInlineNewZoneInput('');
     setFormBeverageStorageMode('standard');
-    setFormLocation(allStorageZoneNames[0] || 'Main Central Store');
+    setFormLocation(allStorageZoneNames[0] || '');
     setFormUnit('kg');
     setFormStock('');
     setFormThreshold(String(systemSettings.lowStockAlertThreshold || 10));
@@ -1121,7 +1125,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     setFormName(item.name);
     setFormUrduName(item.urduName || '');
     setFormCategory(item.category);
-    setFormLocation(item.location || allStorageZoneNames[0] || 'Main Central Store');
+    setFormLocation(item.location || allStorageZoneNames[0] || '');
     setFormBeverageStorageMode(
       item.beverageStorageMode ||
         (isChillerBeverageItem(item)
@@ -1175,7 +1179,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
       unitCost: preset?.costPerUnit ? preset.costPerUnit.toString() : '',
       expiryDays: '30',
       batchNumber: `B-${yr}-${rand}`,
-      location: preset?.location || STORAGE_LOCATIONS[0],
+      location: preset?.location || allStorageZoneNames[0] || '',
     };
   };
 
@@ -1185,9 +1189,10 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
       return;
     }
     const item = presetItem || inventory[0];
-    const defaultSup = item?.supplier || (suppliers[0]?.name ?? '');
+    const matchedSup = item?.supplier && suppliers.find((s) => s.name === item.supplier)?.name;
+    const defaultSup = matchedSup || (suppliers[0]?.name ?? '');
     setRecSupplier(defaultSup);
-    setRecCustomSupplier(suppliers.length === 0 || (Boolean(defaultSup) && !suppliers.some((s) => s.name === defaultSup)));
+    setRecCustomSupplier(false);
     setRecInvoiceNo(`INV-${Date.now().toString().slice(-4)}`);
     const defaultStaff = user?.name || staffList[0]?.name || 'Storekeeper';
     setRecReceivedBy(defaultStaff);
@@ -1506,7 +1511,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
         unitCost: unitCostNum,
         expiryDate,
         batchNumber: line.batchNumber.trim() || `B-${new Date().getFullYear()}-${idx + 1}`,
-        location: line.location || inv.location || STORAGE_LOCATIONS[0],
+        location: line.location || inv.location || allStorageZoneNames[0] || '',
       });
     }
 
@@ -1618,7 +1623,7 @@ Current Stock: ${item.stock} ${item.unit} (LOW STOCK ALERT)
 Required Quantity: *${shortageQty} ${item.unit}*
 Estimated Price: ${item.costPerUnit ? money(item.costPerUnit) : 'As agreed'} / ${item.unit}
 
-Delivery Address: Kanaf & BBQ, Main Commercial Area
+Delivery Address: Kanaf Cafe & Bakers, Main Commercial Area
 Please confirm delivery schedule and send invoice copy. Shukriya!`;
 
     const encoded = encodeURIComponent(message);
@@ -1988,31 +1993,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
               </Text>
             </View>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              backgroundColor: activeTab === 'chillers' || activeTab === 'beverages' ? '#0284C7' : '#F0F9FF',
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: activeTab === 'chillers' || activeTab === 'beverages' ? '#0369A1' : '#BAE6FD',
-            }}
-            onPress={() => setActiveTab('chillers')}
-          >
-            <Ionicons name="snow" size={16} color={activeTab === 'chillers' || activeTab === 'beverages' ? '#FFFFFF' : '#0284C7'} />
-            <View>
-              <Text style={{ fontSize: 12.5, fontWeight: '800', color: activeTab === 'chillers' || activeTab === 'beverages' ? '#FFFFFF' : '#075985' }}>
-                ❄️ 5 Floor Chillers ({beverageInventory.length} Drinks)
-              </Text>
-              <Text style={{ fontSize: 10, color: activeTab === 'chillers' || activeTab === 'beverages' ? '#E0F2FE' : '#0284C7' }}>
-                🟢 POS Auto-Deduction 100% Synced
-              </Text>
-            </View>
-          </TouchableOpacity>
         </View>
 
         {/* Quick Action Shortcut Buttons */}
@@ -2022,65 +2002,16 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
               flexDirection: 'row',
               alignItems: 'center',
               gap: 5,
-              backgroundColor: '#ECFDF5',
-              borderColor: '#6EE7B7',
-              borderWidth: 1,
+              backgroundColor: activeTab === 'handover' ? '#047857' : '#10B981',
               paddingHorizontal: 11,
               paddingVertical: 6,
               borderRadius: 8,
             }}
-            onPress={() => {
-              const res = syncMenuBeveragesToInventory(menuItems);
-              alertMsg('Beverages Synced', `Successfully synced ${res.added + res.updated} drinks with POS Menu! All 5 floor chillers updated with live stock.`);
-            }}
-          >
-            <Ionicons name="sync" size={14} color="#059669" />
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#065F46' }}>
-              🔄 Sync Menu Drinks ({beverageInventory.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              backgroundColor: '#0284C7',
-              paddingHorizontal: 11,
-              paddingVertical: 6,
-              borderRadius: 8,
-            }}
-            onPress={() => {
-              if (beverageInventory.length > 0) setHandoverItemId(beverageInventory[0].id);
-              setHandoverQty('24');
-              setHandoverFloor(CHILLER_FLOORS[0]);
-              setShowHandoverModal(true);
-            }}
-          >
-            <Ionicons name="flash-outline" size={14} color="#FFFFFF" />
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>
-              ⚡ Refill Chiller
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              backgroundColor: '#10B981',
-              paddingHorizontal: 11,
-              paddingVertical: 6,
-              borderRadius: 8,
-            }}
-            onPress={() => {
-              if (inventory.length > 0) setKitchenItemId(inventory[0].id);
-              setShowKitchenHandoverModal(true);
-            }}
+            onPress={() => setActiveTab('handover')}
           >
             <Ionicons name="restaurant-outline" size={14} color="#FFFFFF" />
             <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>
-              🍳 Kitchen Handover
+              🍳 Kitchen Handover ({issuedHandoverCount})
             </Text>
           </TouchableOpacity>
         </View>
@@ -2127,18 +2058,18 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabBtn, { flex: undefined, minWidth: undefined, paddingHorizontal: 14 }, (activeTab === 'chillers' || activeTab === 'beverages') && styles.tabBtnActive]}
-            onPress={() => setActiveTab('chillers')}
+            style={[styles.tabBtn, { flex: undefined, minWidth: undefined, paddingHorizontal: 14 }, activeTab === 'handover' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('handover')}
             activeOpacity={0.7}
           >
             <Ionicons
-              name="snow"
+              name="restaurant"
               size={15}
-              color={(activeTab === 'chillers' || activeTab === 'beverages') ? BRAND.burgundy : BRAND.muted}
+              color={activeTab === 'handover' ? BRAND.burgundy : BRAND.muted}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.tabBtnText, (activeTab === 'chillers' || activeTab === 'beverages') && styles.tabBtnTextActive]}>
-              ❄️ 5 Floor Chillers ({beverageInventory.length})
+            <Text style={[styles.tabBtnText, activeTab === 'handover' && styles.tabBtnTextActive]}>
+              🍳 Kitchen Handover ({issuedHandoverCount})
             </Text>
           </TouchableOpacity>
 
@@ -2205,22 +2136,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
               Logs ({stockMovements.length})
             </Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabBtn, { flex: undefined, minWidth: undefined, paddingHorizontal: 14 }, activeTab === 'dishes' && styles.tabBtnActive]}
-            onPress={() => setActiveTab('dishes')}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="restaurant"
-              size={15}
-              color={activeTab === 'dishes' ? BRAND.burgundy : BRAND.muted}
-              style={{ marginRight: 6 }}
-            />
-            <Text style={[styles.tabBtnText, activeTab === 'dishes' && styles.tabBtnTextActive]}>
-              Dishes ({trackedDishes.filter((d) => d.trackStock).length})
-            </Text>
-          </TouchableOpacity>
         </ScrollView>
       ) : (
         <View style={styles.tabsRow}>
@@ -2257,18 +2172,18 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabBtn, (activeTab === 'chillers' || activeTab === 'beverages') && styles.tabBtnActive]}
-            onPress={() => setActiveTab('chillers')}
+            style={[styles.tabBtn, activeTab === 'handover' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('handover')}
             activeOpacity={0.7}
           >
             <Ionicons
-              name="snow"
+              name="restaurant"
               size={16}
-              color={(activeTab === 'chillers' || activeTab === 'beverages') ? BRAND.burgundy : BRAND.muted}
+              color={activeTab === 'handover' ? BRAND.burgundy : BRAND.muted}
               style={{ marginRight: 6 }}
             />
-            <Text style={[styles.tabBtnText, (activeTab === 'chillers' || activeTab === 'beverages') && styles.tabBtnTextActive]}>
-              ❄️ 5 Floor Chillers & Beverage Sync ({beverageInventory.length})
+            <Text style={[styles.tabBtnText, activeTab === 'handover' && styles.tabBtnTextActive]}>
+              🍳 Kitchen Handover & Returns ({issuedHandoverCount})
             </Text>
           </TouchableOpacity>
 
@@ -2335,26 +2250,11 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
               Movement Log ({stockMovements.length})
             </Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'dishes' && styles.tabBtnActive]}
-            onPress={() => setActiveTab('dishes')}
-            activeOpacity={0.7}
-          >
-            <Ionicons
-              name="restaurant"
-              size={16}
-              color={activeTab === 'dishes' ? BRAND.burgundy : BRAND.muted}
-              style={{ marginRight: 6 }}
-            />
-            <Text style={[styles.tabBtnText, activeTab === 'dishes' && styles.tabBtnTextActive]}>
-              Ready Dishes ({trackedDishes.filter((d) => d.trackStock).length})
-            </Text>
-          </TouchableOpacity>
         </View>
       )}
 
       {/* Global Search Bar */}
+      {activeTab !== 'handover' && (
       <View style={styles.searchSection}>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={20} color={BRAND.muted} style={{ marginRight: 8 }} />
@@ -2384,6 +2284,14 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
           ) : null}
         </View>
       </View>
+      )}
+
+      {/* EMBEDDED KITCHEN HANDOVER, RETURNS & DAILY LEDGER TAB */}
+      {activeTab === 'handover' && (
+        <View style={{ marginTop: 4 }}>
+          <KitchenHandoverScreen backRoute={backRoute} embedded />
+        </View>
+      )}
 
       {/* ========================================================================= */}
       {/* TAB 1: RAW INGREDIENTS & ITEMS DIRECTORY */}
@@ -3086,45 +2994,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                 </View>
               );
             })}
-
-            {/* Floor Chillers Network Shortcut Card */}
-            <TouchableOpacity
-              style={{
-                flex: 1,
-                minWidth: isMobile ? '100%' : 270,
-                maxWidth: isMobile ? '100%' : 360,
-                backgroundColor: '#F0F9FF',
-                borderRadius: 12,
-                padding: 15,
-                borderWidth: 1.5,
-                borderColor: '#BAE6FD',
-                justifyContent: 'space-between',
-              }}
-              onPress={() => setActiveTab('chillers')}
-            >
-              <View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: '#E0F2FE', justifyContent: 'center', alignItems: 'center' }}>
-                    <Ionicons name="snow" size={18} color="#0284C7" />
-                  </View>
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#0284C7', textTransform: 'uppercase' }}>
-                    {allChillerFloors.length} Floors Network
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A', marginTop: 8 }}>
-                  Floor Chillers Network
-                </Text>
-                <Text style={{ fontSize: 11.5, color: '#0369A1', marginTop: 2 }}>
-                  Packaged Cold Drinks ONLY (Separated from Menu & Juice Bar)
-                </Text>
-              </View>
-              <View style={{ marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#BAE6FD', flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11.5, color: '#0369A1' }}>
-                  Chiller Units: <Text style={{ fontWeight: '800' }}>{floorChillersSummary.reduce((s, f) => s + f.totalDrinks, 0)}</Text>
-                </Text>
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0284C7' }}>Manage Chillers ➔</Text>
-              </View>
-            </TouchableOpacity>
           </View>
 
           {/* Sub Location Filter Pills */}
@@ -5161,50 +5030,11 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                     </View>
                   </View>
 
-                  {/* Beverage & Storage Destination Mode (Chillers vs Extras Store vs Juice Bar vs Standard) */}
-                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 12 }}>
-                    <Text style={[styles.inputLabel, { marginBottom: 6 }]}>
-                      🍹 Storage Mode (Chillers vs Extras Store vs Juice Bar Separation)
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                      {[
-                        { val: 'standard' as const, label: '🏭 Standard Store / Kitchen', color: '#334155', bg: '#F1F5F9' },
-                        { val: 'chiller' as const, label: '❄️ Save in Floor Chillers', color: '#0284C7', bg: '#E0F2FE' },
-                        { val: 'extras_store' as const, label: '📦 Extras / Main Store (Not Chiller)', color: '#7C3AED', bg: '#F5F3FF' },
-                        { val: 'juice_bar' as const, label: '🍹 Juice Bar Station (Not Chiller)', color: '#059669', bg: '#ECFDF5' },
-                      ].map((opt) => {
-                        const active = formBeverageStorageMode === opt.val;
-                        return (
-                          <TouchableOpacity
-                            key={opt.val}
-                            onPress={() => {
-                              setFormBeverageStorageMode(opt.val);
-                              if (opt.val === 'chiller') setFormLocation('Beverage Cold Room');
-                              else if (opt.val === 'extras_store') setFormLocation('Extras Store');
-                              else if (opt.val === 'juice_bar') setFormLocation('Juice Bar Station');
-                            }}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 7,
-                              borderRadius: 8,
-                              borderWidth: 1.5,
-                              borderColor: active ? opt.color : '#CBD5E1',
-                              backgroundColor: active ? opt.bg : '#FFFFFF',
-                            }}
-                          >
-                            <Text style={{ fontSize: 11.5, fontWeight: active ? '800' : '600', color: active ? opt.color : '#475569' }}>
-                              {opt.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-
                   <View style={styles.formRow2}>
                     <View style={{ flex: 1, minWidth: 160 }}>
                       <RoyalDropdown
                         label="Storage Location / Zone"
+                        placeholder={allStorageZoneNames.length > 0 ? 'Select storage zone...' : 'No zones yet — add in Storage Zones'}
                         options={allStorageZoneNames}
                         value={formLocation}
                         onSelect={(val) => setFormLocation(val)}
@@ -5214,12 +5044,26 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                       />
                     </View>
                     <View style={{ flex: 1, minWidth: 160 }}>
-                      <Text style={styles.inputLabel}>Preferred Vendor / Supplier</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. Al-Madina Fresh Poultry"
+                      <RoyalDropdown
+                        label="Preferred Vendor / Supplier"
+                        placeholder={suppliers.length > 0 ? 'Search & select saved supplier...' : 'No saved suppliers yet'}
+                        options={suppliers.map((s) => ({
+                          label: s.name,
+                          value: s.name,
+                          sublabel: [s.contactPerson, s.phone].filter(Boolean).join(' • ') || s.city || 'Saved Supplier',
+                        }))}
                         value={formSupplier}
-                        onChangeText={setFormSupplier}
+                        onSelect={(val) => {
+                          setFormSupplier(val);
+                          const matched = suppliers.find((s) => s.name === val);
+                          if (matched?.whatsapp || matched?.phone) {
+                            setFormSupplierPhone(matched.whatsapp || matched.phone || '');
+                          }
+                        }}
+                        icon="business-outline"
+                        searchable
+                        searchPlaceholder="Search saved supplier..."
+                        style={{ marginBottom: 12 }}
                       />
                     </View>
                   </View>
@@ -5411,50 +5255,11 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                     </View>
                   )}
 
-                  {/* Beverage & Storage Destination Mode (Single Item) */}
-                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 12 }}>
-                    <Text style={[styles.inputLabel, { marginBottom: 6 }]}>
-                      🍹 Beverage & Storage Handling (Chiller vs Extras Store vs Juice Bar)
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                      {[
-                        { val: 'standard' as const, label: '🏭 Standard Store / Kitchen', color: '#334155', bg: '#F1F5F9' },
-                        { val: 'chiller' as const, label: '❄️ Save in Floor Chillers', color: '#0284C7', bg: '#E0F2FE' },
-                        { val: 'extras_store' as const, label: '📦 Extras Store (Not Chiller)', color: '#7C3AED', bg: '#F5F3FF' },
-                        { val: 'juice_bar' as const, label: '🍹 Juice Bar (Not Chiller)', color: '#059669', bg: '#ECFDF5' },
-                      ].map((opt) => {
-                        const active = formBeverageStorageMode === opt.val;
-                        return (
-                          <TouchableOpacity
-                            key={opt.val}
-                            onPress={() => {
-                              setFormBeverageStorageMode(opt.val);
-                              if (opt.val === 'chiller') setFormLocation('Beverage Cold Room');
-                              else if (opt.val === 'extras_store') setFormLocation('Extras Store');
-                              else if (opt.val === 'juice_bar') setFormLocation('Juice Bar Station');
-                            }}
-                            style={{
-                              paddingHorizontal: 10,
-                              paddingVertical: 7,
-                              borderRadius: 8,
-                              borderWidth: 1.5,
-                              borderColor: active ? opt.color : '#CBD5E1',
-                              backgroundColor: active ? opt.bg : '#FFFFFF',
-                            }}
-                          >
-                            <Text style={{ fontSize: 11.5, fontWeight: active ? '800' : '600', color: active ? opt.color : '#475569' }}>
-                              {opt.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginBottom: 12 }}>
                     <View style={{ flex: 1 }}>
                       <RoyalDropdown
                         label="Storage Location / Zone"
+                        placeholder={allStorageZoneNames.length > 0 ? 'Select storage zone...' : 'No zones yet — add in Storage Zones'}
                         options={allStorageZoneNames}
                         value={formLocation}
                         onSelect={(val) => setFormLocation(val)}
@@ -5564,12 +5369,25 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
 
                   <View style={styles.formRow2}>
                     <View style={{ flex: 1, minWidth: 160 }}>
-                      <Text style={styles.inputLabel}>Preferred Vendor / Supplier</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. Al-Madina Fresh Poultry"
+                      <RoyalDropdown
+                        label="Preferred Vendor / Supplier"
+                        placeholder={suppliers.length > 0 ? 'Search & select saved supplier...' : 'No saved suppliers yet'}
+                        options={suppliers.map((s) => ({
+                          label: s.name,
+                          value: s.name,
+                          sublabel: [s.contactPerson, s.phone].filter(Boolean).join(' • ') || s.city || 'Saved Supplier',
+                        }))}
                         value={formSupplier}
-                        onChangeText={setFormSupplier}
+                        onSelect={(val) => {
+                          setFormSupplier(val);
+                          const matched = suppliers.find((s) => s.name === val);
+                          if (matched?.whatsapp || matched?.phone) {
+                            setFormSupplierPhone(matched.whatsapp || matched.phone || '');
+                          }
+                        }}
+                        icon="business-outline"
+                        searchable
+                        searchPlaceholder="Search saved supplier..."
                       />
                     </View>
                     <View style={{ flex: 1, minWidth: 160 }}>
@@ -5631,42 +5449,36 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
 
                 <View style={styles.formRow2}>
                   <View style={{ flex: 1.2, minWidth: 210 }}>
-                    {!recCustomSupplier && suppliers.length > 0 ? (
-                      <View>
-                        <RoyalDropdown
-                          label="Supplier / Vendor *"
-                          placeholder="Search & select supplier..."
-                          options={suppliers.map((s) => ({
-                            label: s.name,
-                            value: s.name,
-                            badge: s.category,
-                            sublabel: s.phone,
-                          }))}
-                          value={recSupplier}
-                          onSelect={(val) => setRecSupplier(val)}
-                          icon="business-outline"
-                          searchable
-                          searchPlaceholder="Search supplier by name..."
-                        />
-                        <TouchableOpacity onPress={() => setRecCustomSupplier(true)} style={{ marginTop: 4 }}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: BRAND.burgundy }}>+ Type custom / walk-in vendor instead</Text>
-                        </TouchableOpacity>
-                      </View>
-                    ) : (
-                      <View>
-                        <Text style={styles.inputLabel}>Supplier / Vendor Name *</Text>
-                        <TextInput
-                          style={[styles.input, { marginBottom: 4 }]}
-                          placeholder="e.g. Al-Madina Fresh Poultry"
-                          value={recSupplier}
-                          onChangeText={setRecSupplier}
-                        />
-                        {suppliers.length > 0 && (
-                          <TouchableOpacity onPress={() => setRecCustomSupplier(false)}>
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: BRAND.burgundy }}>← Pick from registered suppliers list</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
+                    <RoyalDropdown
+                      label="Supplier / Vendor *"
+                      placeholder={
+                        suppliers.length > 0
+                          ? 'Search & select saved supplier...'
+                          : 'No saved suppliers yet — add in Suppliers'
+                      }
+                      options={suppliers.map((s) => ({
+                        label: s.name,
+                        value: s.name,
+                        sublabel: [s.contactPerson, s.phone].filter(Boolean).join(' • ') || s.city || 'Saved Supplier',
+                      }))}
+                      value={recSupplier}
+                      onSelect={(val) => setRecSupplier(val)}
+                      icon="business-outline"
+                      searchable
+                      searchPlaceholder="Search saved supplier by name or phone..."
+                    />
+                    {suppliers.length === 0 && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setShowReceiveModal(false);
+                          router.push((backRoute.startsWith('/manager') ? '/manager/suppliers' : '/admin/suppliers') as any);
+                        }}
+                        style={{ marginTop: 4 }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: BRAND.burgundy }}>
+                          + Add Supplier in Suppliers Page →
+                        </Text>
+                      </TouchableOpacity>
                     )}
                   </View>
 
@@ -5855,6 +5667,11 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                         <View style={{ flex: 1.3, minWidth: 160 }}>
                           <RoyalDropdown
                             label="Storage Zone"
+                            placeholder={
+                              allStorageZoneNames.length > 0
+                                ? 'Select storage zone...'
+                                : 'No zones yet — add in Storage Zones'
+                            }
                             options={allStorageZoneNames}
                             value={line.location}
                             onSelect={(val) => handleUpdateReceiveLine(line.rowId, { location: val })}
@@ -6674,48 +6491,9 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                 </View>
               )}
 
-              {/* Beverage & Storage Destination Mode (Edit SKU) */}
-              <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 12 }}>
-                <Text style={[styles.inputLabel, { marginBottom: 6 }]}>
-                  🍹 Storage Handling (Chillers vs Extras Store vs Juice Bar)
-                </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {[
-                    { val: 'standard' as const, label: '🏭 Standard Zone', color: '#334155', bg: '#F1F5F9' },
-                    { val: 'chiller' as const, label: '❄️ Floor Chillers', color: '#0284C7', bg: '#E0F2FE' },
-                    { val: 'extras_store' as const, label: '📦 Extras Store', color: '#7C3AED', bg: '#F5F3FF' },
-                    { val: 'juice_bar' as const, label: '🍹 Juice Bar', color: '#059669', bg: '#ECFDF5' },
-                  ].map((opt) => {
-                    const active = formBeverageStorageMode === opt.val;
-                    return (
-                      <TouchableOpacity
-                        key={opt.val}
-                        onPress={() => {
-                          setFormBeverageStorageMode(opt.val);
-                          if (opt.val === 'chiller' && formLocation === 'Extras Store') setFormLocation('Beverage Cold Room');
-                          else if (opt.val === 'extras_store') setFormLocation('Extras Store');
-                          else if (opt.val === 'juice_bar') setFormLocation('Juice Bar Station');
-                        }}
-                        style={{
-                          paddingHorizontal: 10,
-                          paddingVertical: 7,
-                          borderRadius: 8,
-                          borderWidth: 1.5,
-                          borderColor: active ? opt.color : '#CBD5E1',
-                          backgroundColor: active ? opt.bg : '#FFFFFF',
-                        }}
-                      >
-                        <Text style={{ fontSize: 11.5, fontWeight: active ? '800' : '600', color: active ? opt.color : '#475569' }}>
-                          {opt.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
               <RoyalDropdown
                 label="Storage Location / Zone"
+                placeholder={allStorageZoneNames.length > 0 ? 'Select storage zone...' : 'No zones yet — add in Storage Zones'}
                 options={allStorageZoneNames}
                 value={formLocation}
                 onSelect={(val) => setFormLocation(val)}
@@ -6779,8 +6557,26 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
 
               <View style={styles.formRow2}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.inputLabel}>Supplier Name</Text>
-                  <TextInput style={styles.input} value={formSupplier} onChangeText={setFormSupplier} />
+                  <RoyalDropdown
+                    label="Supplier Name"
+                    placeholder={suppliers.length > 0 ? 'Search & select saved supplier...' : 'No saved suppliers yet'}
+                    options={suppliers.map((s) => ({
+                      label: s.name,
+                      value: s.name,
+                      sublabel: [s.contactPerson, s.phone].filter(Boolean).join(' • ') || s.city || 'Saved Supplier',
+                    }))}
+                    value={formSupplier}
+                    onSelect={(val) => {
+                      setFormSupplier(val);
+                      const matched = suppliers.find((s) => s.name === val);
+                      if (matched?.whatsapp || matched?.phone) {
+                        setFormSupplierPhone(matched.whatsapp || matched.phone || '');
+                      }
+                    }}
+                    icon="business-outline"
+                    searchable
+                    searchPlaceholder="Search saved supplier..."
+                  />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.inputLabel}>Supplier WhatsApp</Text>

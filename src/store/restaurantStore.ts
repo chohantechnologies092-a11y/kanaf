@@ -1084,20 +1084,34 @@ export function isLegacyDummyStaff(s: any): boolean {
 }
 
 export const INITIAL_STAFF: StaffMember[] = [
-  // ── Master System Account & Station KDS Terminal for Kanaf ──
+  // ── Master System Account, Kanaf Admin & Station Terminals for Kanaf ──
   {
     id: 'st-master',
     hasSystemAccess: true,
     username: 'master',
-    name: 'Kanaf Admin',
+    name: 'Master Admin',
     phone: '',
     role: 'Admin',
     customRoleId: 'role-admin',
-    pin: '0000',
+    pin: '6112',
     status: 'Active',
     shift: 'Morning',
     joinedDate: '2026-01-01',
     designation: 'Master System Owner (Kanaf)',
+  },
+  {
+    id: 'st-kanaf-admin',
+    hasSystemAccess: true,
+    username: 'kanafadmin',
+    name: 'Kanaf Admin',
+    phone: '',
+    role: 'Admin',
+    customRoleId: 'role-kanaf-admin',
+    pin: '1234',
+    status: 'Active',
+    shift: 'Morning',
+    joinedDate: '2026-01-01',
+    designation: 'Kanaf Admin',
   },
   {
     id: 'st-cashier',
