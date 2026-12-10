@@ -7,9 +7,9 @@ import { getActiveServerHttpUrl } from '../services/syncService';
  * Public HTTPS Cloud URL for Kanaf's Customer Digital Menu & Feedback Portal.
  * Accessible from ANY customer mobile phone on 4G/5G mobile data or any Wi-Fi network!
  */
-export const PUBLIC_ONLINE_URL = 'https://sultanrestaurant.com.pk';
-/** Official Kanaf domain (hosted on the same Netlify site once DNS is live). */
-export const OFFICIAL_DOMAIN_URL = 'https://sultanrestaurant.com.pk';
+export const PUBLIC_ONLINE_URL = 'https://kanaf.com.pk';
+/** Official Kanaf domain (hosted on Netlify). */
+export const OFFICIAL_DOMAIN_URL = 'https://kanaf.com.pk';
 export const DEFAULT_LAN_IP = '192.168.1.14';
 export const DEFAULT_PORT = '8081';
 export const DEFAULT_STABLE_URL = PUBLIC_ONLINE_URL;
@@ -37,7 +37,8 @@ export function isBlockedForeignUrl(url: string): boolean {
   if (
     clean.includes('sultan-resturant.web.app') ||
     clean.includes('sultanresturant092.netlify.app') ||
-    clean.includes('sultanrestaurant092.netlify.app') || // auto-upgrade legacy Netlify subdomain to official sultanrestaurant.com.pk
+    clean.includes('sultanrestaurant092.netlify.app') ||
+    clean.includes('sultanrestaurant.com.pk') || // auto-upgrade legacy Sultan domain to official kanaf.com.pk
     clean.includes('.lhr.life') ||
     isPrivateLanUrl(clean)
   ) {
