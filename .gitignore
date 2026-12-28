@@ -72,5 +72,15 @@ Updates/*.apk
 system-logs*.ndjson
 SultanRestaurant-App/system-logs*.ndjson
 
+# Netlify local state & Kanaf compiled desktop installers / local backup exports
+.netlify
+KanafPOS-Setup.exe
+KanafPOS.exe
+KanafServer.exe
+release/
+bin/RawPrinter.exe
+sultan_backup_*.json
+kanaf-client-full-backup-*.json
+
 
 

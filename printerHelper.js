@@ -12,17 +12,22 @@ const ESCPOS_SULTAN_LOGO_BUF = Buffer.from('HXYwABUA4gAAAAAAAAAAAAAAAAAAAAAAAAAA
  * Items in these categories ALWAYS route strictly to the Juice Bar station & printer.
  */
 const COFFEE_BAR_CATEGORIES = new Set([
+  'bar',
   'coffee bar',
   'hot coffee & tea',
   'hot coffee',
   'ice coffee',
   'iced coffee',
   'cold coffee',
+  'frappe cold coffee',
+  'ice latte (non-blended)',
+  'ice latte',
   'specialty coffee',
   'espresso bar',
   'mocktail',
   'mocktails',
   'ice cream',
+  'ice cream shakes',
   'cold drinks & water',
   'cold drinks',
   'drinks',
@@ -44,9 +49,18 @@ const COFFEE_BAR_CATEGORIES = new Set([
 ]);
 
 const FRYER_BAR_CATEGORIES = new Set([
+  'burger',
+  'burgers',
+  'panini',
+  'paninis',
+  'sandwich',
+  'sandwiches',
+  'dips',
+  'dip',
   'fryer',
   'fryer bar',
   'fried',
+  'fried items',
   'fries',
   'loaded fries',
   'broast',
@@ -65,30 +79,49 @@ const FRYER_BAR_CATEGORIES = new Set([
   'mozzarella sticks',
 ]);
 
+const PIZZA_STATION_CATEGORIES = new Set([
+  'pizza',
+  'pizzas',
+  'pasta',
+  'pastas',
+]);
+
 function normalizeStationKey(station) {
   const s = String(station || '').trim().toLowerCase();
-  if (s === 'coffee' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
-  if (s === 'fryer' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
+  if (s === 'coffee' || s === 'bar' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
+  if (s === 'fryer' || s === 'burger' || s === 'burgers' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
   return 'main';
 }
 
+function resolveSingleItemExplicitOrCategory(target) {
+  if (!target) return null;
+  // Priority 1: Explicit station set in Menu Catalog ALWAYS wins (so owner can reassign any item to Bar/Burger/Pizza)
+  const explicit = String(target.station || '').trim().toLowerCase();
+  if (explicit === 'coffee' || explicit === 'bar' || explicit === 'juice') return 'coffee';
+  if (explicit === 'fryer' || explicit === 'burger') return 'fryer';
+  if (explicit === 'main' || explicit === 'pizza') return 'main';
+
+  // Priority 2: Category default
+  const cat = String(target.category || '').trim().toLowerCase();
+  if (cat && COFFEE_BAR_CATEGORIES.has(cat)) return 'coffee';
+  if (cat && FRYER_BAR_CATEGORIES.has(cat)) return 'fryer';
+  if (cat && PIZZA_STATION_CATEGORIES.has(cat)) return 'main';
+
+  // Priority 3: Region fallback
+  const reg = String(target.region || '').trim().toLowerCase();
+  if (reg === 'bar' || reg === 'coffee bar' || reg === 'beverages' || reg === 'juice bar' || reg === 'drinks' || reg === 'coffee') return 'coffee';
+  if (reg === 'burger' || reg === 'burgers' || reg === 'fryer bar' || reg === 'fryer' || reg === 'fried') return 'fryer';
+  if (reg === 'pizza' || reg === 'pizzas') return 'main';
+  return null;
+}
+
 /**
- * Resolve the canonical station ('main' | 'coffee' | 'fryer') for a menu or ticket item.
+ * Resolve the canonical station ('main' [Pizza] | 'coffee' [Bar] | 'fryer' [Burger]) for a menu or ticket item.
+ * Live Menu Catalog ALWAYS takes highest priority so any station change in Menu Catalog takes effect immediately!
  */
 function resolveItemStation(item, menuItems = [], autoRouteStations = true) {
   if (!autoRouteStations) return 'main';
   if (!item) return 'main';
-
-  const explicit = String(item.station || '').trim().toLowerCase();
-  if (explicit === 'coffee' || explicit === 'juice') return 'coffee';
-  if (explicit === 'fryer') return 'fryer';
-
-  const itemCat = String(item.category || '').trim().toLowerCase();
-  if (itemCat && COFFEE_BAR_CATEGORIES.has(itemCat)) return 'coffee';
-  if (itemCat && FRYER_BAR_CATEGORIES.has(itemCat)) return 'fryer';
-  const itemReg = String(item.region || '').trim().toLowerCase();
-  if (itemReg === 'coffee bar' || itemReg === 'beverages' || itemReg === 'juice bar' || itemReg === 'drinks' || itemReg === 'coffee') return 'coffee';
-  if (itemReg === 'fryer bar' || itemReg === 'fryer' || itemReg === 'fried') return 'fryer';
 
   if (Array.isArray(menuItems) && menuItems.length > 0) {
     const rawId = String(item.id || '').trim();
@@ -104,18 +137,13 @@ function resolveItemStation(item, menuItems = [], autoRouteStations = true) {
     });
 
     if (matched) {
-      const mExplicit = String(matched.station || '').trim().toLowerCase();
-      if (mExplicit === 'coffee' || mExplicit === 'juice') return 'coffee';
-      if (mExplicit === 'fryer') return 'fryer';
-      const mCat = String(matched.category || '').trim().toLowerCase();
-      if (mCat && COFFEE_BAR_CATEGORIES.has(mCat)) return 'coffee';
-      if (mCat && FRYER_BAR_CATEGORIES.has(mCat)) return 'fryer';
-      const mReg = String(matched.region || '').trim().toLowerCase();
-      if (mReg === 'coffee bar' || mReg === 'beverages' || mReg === 'juice bar' || mReg === 'drinks' || mReg === 'coffee') return 'coffee';
-      if (mReg === 'fryer bar' || mReg === 'fryer' || mReg === 'fried') return 'fryer';
-      if (mExplicit === 'main') return 'main';
+      const fromCatalog = resolveSingleItemExplicitOrCategory(matched);
+      if (fromCatalog) return fromCatalog;
     }
   }
+
+  const fromTicketItem = resolveSingleItemExplicitOrCategory(item);
+  if (fromTicketItem) return fromTicketItem;
 
   return normalizeStationKey(item.station);
 }
@@ -335,9 +363,9 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
   }
   parts.push(Buffer.from(esc + '!\x18', 'ascii')); // Double-height + Bold
   let stationTitle = 'KANAF KOT';
-  if (normStation === 'coffee') stationTitle = 'COFFEE BAR KOT';
-  else if (normStation === 'fryer') stationTitle = 'FRYER BAR KOT';
-  else if (normStation === 'main') stationTitle = 'MAIN KITCHEN KOT';
+  if (normStation === 'coffee') stationTitle = 'BAR KOT';
+  else if (normStation === 'fryer') stationTitle = 'BURGER KOT';
+  else if (normStation === 'main') stationTitle = 'PIZZA KOT';
   parts.push(Buffer.from(stationTitle + '\n', 'ascii'));
 
   // Prominent High-Contrast Action Banner for ITEM ADDED / ITEM CANCELLED
@@ -483,9 +511,9 @@ function buildPlainTextKot(ticket, station = 'all') {
 
   const normStation = station === 'all' ? 'all' : normalizeStationKey(station);
   let stationTitle = 'KANAF KOT';
-  if (normStation === 'coffee') stationTitle = 'COFFEE BAR KOT';
-  else if (normStation === 'fryer') stationTitle = 'FRYER BAR KOT';
-  else if (normStation === 'main') stationTitle = 'MAIN KITCHEN KOT';
+  if (normStation === 'coffee') stationTitle = 'BAR KOT';
+  else if (normStation === 'fryer') stationTitle = 'BURGER KOT';
+  else if (normStation === 'main') stationTitle = 'PIZZA KOT';
 
   const isMinus = !!(
     ticket.isMinusKot ||
@@ -714,7 +742,7 @@ function buildEscPosBillBuffer(invoice) {
     parts.push(Buffer.from('------------------------------------\n', 'ascii'));
   }
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
-  parts.push(Buffer.from('Thank you for dining with Sultan!\n', 'ascii'));
+  parts.push(Buffer.from('Thank you for dining with Kanaf!\n', 'ascii'));
   parts.push(Buffer.from('Powered & Designed by Nizaam Digital Solution\n\n\n\n', 'ascii'));
   parts.push(Buffer.from(gs + 'V\x00', 'ascii'));
 
@@ -749,36 +777,159 @@ function printRawBufferToWindows(buffer, printerName = DEFAULT_THERMAL_PRINTER, 
   });
 }
 
+// Per-IP FIFO serializer so only ONE TCP connection writes to a POS-80 printer at any instant
+// (eliminates byte interleaving, ECONNREFUSED under burst load, and paper-cutter collisions)
+const tcpPrinterQueues = new Map();
+
+function enqueueForPrinterEndpoint(endpointKey, taskFn) {
+  const prev = tcpPrinterQueues.get(endpointKey) || Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      try {
+        return await taskFn();
+      } finally {
+        // 180ms hardware-cutter cooldown before allowing the next TCP SYN to the same POS-80 printer
+        await new Promise((r) => setTimeout(r, 180));
+      }
+    });
+  tcpPrinterQueues.set(endpointKey, next);
+  next.finally(() => {
+    if (tcpPrinterQueues.get(endpointKey) === next) {
+      tcpPrinterQueues.delete(endpointKey);
+    }
+  });
+  return next;
+}
+
 /**
- * Send raw ESC/POS buffer directly to a LAN/Wi-Fi Thermal Printer over raw TCP (Port 9100)
+ * Single attempt raw TCP 9100 delivery with strict IPv4 pinning, TCP_NODELAY, graceful FIN flush,
+ * and `bytesDispatched` tracking so we NEVER double-print after bytes hit the wire!
  */
-function printRawBufferToNetworkTcp(buffer, host, port = 9100, ticketId = '') {
+function attemptSingleNetworkTcpPrint(buffer, host, port = 9100, ticketId = '', connectTimeoutMs = 4500) {
   return new Promise((resolve, reject) => {
-    if (!host) return reject(new Error('Network printer IP/host not configured'));
+    const cleanHost = String(host || '').trim();
+    const cleanPort = Number(port) || 9100;
+    if (!cleanHost) {
+      const e = new Error('Network printer IP/host not configured');
+      e.bytesDispatched = false;
+      return reject(e);
+    }
+
     const socket = new net.Socket();
     let settled = false;
+    let connected = false;
+    let bytesDispatched = false;
+    let flushTimer = null;
 
     const finish = (err, result) => {
       if (settled) return;
       settled = true;
+      if (flushTimer) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+      }
       try { socket.destroy(); } catch (_) {}
-      if (err) reject(err);
-      else resolve(result);
+      if (err) {
+        err.bytesDispatched = bytesDispatched;
+        reject(err);
+      } else {
+        resolve(result);
+      }
     };
 
-    socket.setTimeout(5000);
-    socket.on('timeout', () => finish(new Error(`Network printer ${host}:${port} timed out`)));
-    socket.on('error', (err) => finish(err));
+    socket.setTimeout(connectTimeoutMs);
+    socket.on('timeout', () => {
+      finish(new Error(`Network printer ${cleanHost}:${cleanPort} timed out (${connected ? 'during write' : 'connect'})`));
+    });
+    socket.on('error', (err) => {
+      // If printer abruptly closed socket AFTER full buffer flush, treat as printed (do NOT retry -> zero double-print!)
+      if (bytesDispatched && (err.code === 'ECONNRESET' || err.code === 'EPIPE')) {
+        return finish(null, { success: true, printer: `${cleanHost}:${cleanPort}`, ticketId, gracefulReset: true });
+      }
+      finish(err);
+    });
+    socket.on('close', (hadError) => {
+      if (!settled && bytesDispatched && !hadError) {
+        finish(null, { success: true, printer: `${cleanHost}:${cleanPort}`, ticketId });
+      }
+    });
 
-    socket.connect(Number(port) || 9100, host, () => {
-      socket.write(buffer, () => {
-        console.log(`[PrinterHelper] Network TCP KOT printed successfully to ${host}:${port} (ticket: ${ticketId})`);
-        // Give printer a brief moment to accept bytes before closing
-        setTimeout(() => {
-          finish(null, { success: true, printer: `${host}:${port}`, ticketId });
-        }, 120);
+    socket.connect({ host: cleanHost, port: cleanPort, family: 4 }, () => {
+      connected = true;
+      try { socket.setNoDelay(true); } catch (_) {}
+      // Extend socket timeout slightly for large thermal payloads / slow paper roll
+      socket.setTimeout(8000);
+      // Graceful socket.end(buffer) sends all ESC/POS bytes + TCP FIN (never truncates half-slips!)
+      socket.end(buffer, () => {
+        bytesDispatched = true;
+        console.log(`[PrinterHelper] Network TCP KOT flushed to ${cleanHost}:${cleanPort} (ticket: ${ticketId}, ${buffer.length} bytes)`);
+        // Wait up to 350ms for printer's TCP FIN/ACK close; then resolve cleanly
+        flushTimer = setTimeout(() => {
+          finish(null, { success: true, printer: `${cleanHost}:${cleanPort}`, ticketId });
+        }, 350);
       });
     });
+  });
+}
+
+/**
+ * Send raw ESC/POS buffer reliably to a LAN Thermal Printer over raw TCP (Port 9100).
+ * - Serialized FIFO per printer IP (zero packet collision / garbled slips)
+ * - Auto-retries up to 3 times ONLY on pre-transmission connect failure (0% double-print risk!)
+ */
+function printRawBufferToNetworkTcp(buffer, host, port = 9100, ticketId = '') {
+  const cleanHost = String(host || '').trim();
+  const cleanPort = Number(port) || 9100;
+  if (!cleanHost) return Promise.reject(new Error('Network printer IP/host not configured'));
+
+  const endpointKey = `${cleanHost}:${cleanPort}`;
+  return enqueueForPrinterEndpoint(endpointKey, async () => {
+    const retryDelays = [350, 850, 1600];
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+      try {
+        const res = await attemptSingleNetworkTcpPrint(buffer, cleanHost, cleanPort, ticketId);
+        return { ...res, attempts: attempt + 1 };
+      } catch (err) {
+        lastErr = err;
+        // CRITICAL SAFETY: If bytes already left the socket, NEVER retry (guarantees ZERO double-printing!)
+        if (err && err.bytesDispatched) {
+          throw err;
+        }
+        if (attempt < retryDelays.length) {
+          console.warn(
+            `[PrinterHelper] Connect attempt ${attempt + 1} failed for ${endpointKey} (ticket: ${ticketId}): ${err.message}. Retrying in ${retryDelays[attempt]}ms...`
+          );
+          await new Promise((r) => setTimeout(r, retryDelays[attempt]));
+        }
+      }
+    }
+    throw lastErr || new Error(`Failed to reach printer ${endpointKey}`);
+  });
+}
+
+/**
+ * Fast non-printing TCP health probe for a LAN thermal printer (checks reachability on Port 9100).
+ */
+function checkNetworkPrinterHealth(host, port = 9100, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const cleanHost = String(host || '').trim();
+    const cleanPort = Number(port) || 9100;
+    if (!cleanHost) return resolve({ online: false, host: '', port: cleanPort, error: 'IP not set' });
+    const start = Date.now();
+    const socket = new net.Socket();
+    let done = false;
+    const finish = (online, error) => {
+      if (done) return;
+      done = true;
+      try { socket.destroy(); } catch (_) {}
+      resolve({ online, host: cleanHost, port: cleanPort, latencyMs: Date.now() - start, error: error || null });
+    };
+    socket.setTimeout(timeoutMs);
+    socket.on('timeout', () => finish(false, 'Timeout'));
+    socket.on('error', (err) => finish(false, err.code || err.message));
+    socket.connect({ host: cleanHost, port: cleanPort, family: 4 }, () => finish(true, null));
   });
 }
 
@@ -931,6 +1082,7 @@ function buildZipBuffer(files) {
 module.exports = {
   COFFEE_BAR_CATEGORIES,
   FRYER_BAR_CATEGORIES,
+  PIZZA_STATION_CATEGORIES,
   JUICE_BAR_CATEGORIES: COFFEE_BAR_CATEGORIES,
   normalizeStationKey,
   resolveItemStation,
@@ -941,6 +1093,7 @@ module.exports = {
   buildEscPosBillBuffer,
   printRawBufferToWindows,
   printRawBufferToNetworkTcp,
+  checkNetworkPrinterHealth,
   printTicketDirect,
   getLocalWindowsPrinters,
   buildZipBuffer,

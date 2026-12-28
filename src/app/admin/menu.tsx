@@ -48,6 +48,26 @@ export default function MenuManagement() {
   const deleteRegion = useRestaurantStore(state => state.deleteRegion);
   const restoreDefaultRestaurantMenu = useRestaurantStore(state => state.restoreDefaultRestaurantMenu);
   const [isSyncingMenu, setIsSyncingMenu] = useState(false);
+
+  const getStationDisplay = (st?: string) => {
+    const s = String(st || '').trim().toLowerCase();
+    if (s === 'coffee' || s === 'bar' || s === 'juice') {
+      return { key: 'coffee' as const, label: 'Bar', ip: '.135', icon: 'cafe-outline' as const, color: '#0369A1', bg: '#E0F2FE', border: '#7DD3FC' };
+    }
+    if (s === 'fryer' || s === 'burger') {
+      return { key: 'fryer' as const, label: 'Burger', ip: '.133', icon: 'fast-food-outline' as const, color: '#B45309', bg: '#FEF3C7', border: '#FCD34D' };
+    }
+    return { key: 'main' as const, label: 'Pizza', ip: '.134', icon: 'pizza-outline' as const, color: '#B91C1C', bg: '#FEE2E2', border: '#FCA5A5' };
+  };
+
+  const handleCycleItemKotPrinter = (item: MenuItem) => {
+    if (!canEditMenu) return;
+    const cur = getStationDisplay(item.station).key;
+    const next: 'main' | 'fryer' | 'coffee' = cur === 'main' ? 'fryer' : cur === 'fryer' ? 'coffee' : 'main';
+    const nextRegion = next === 'coffee' ? 'Bar' : next === 'fryer' ? 'Burger' : 'Pizza';
+    updateMenuItem(item.id, { station: next, region: nextRegion });
+    broadcastImmediately();
+  };
   
   // Tabs: 'items' | 'deals' | 'stock' | 'categories' | 'regions'
   const [activeTab, setActiveTab] = useState<'items' | 'deals' | 'stock' | 'categories' | 'regions'>('items');
@@ -1745,9 +1765,31 @@ export default function MenuManagement() {
                                 <Text style={styles.regionBadgeText}>{item.region}</Text>
                               </View>
                             ) : null}
-                            <Text style={styles.stationText}>
-                              {item.station === 'coffee' || item.station === 'juice' ? 'Coffee Bar' : item.station === 'fryer' ? 'Fryer Bar' : 'Kitchen'}
-                            </Text>
+                            {(() => {
+                              const stMeta = getStationDisplay(item.station);
+                              return (
+                                <TouchableOpacity
+                                  onPress={() => handleCycleItemKotPrinter(item)}
+                                  activeOpacity={0.75}
+                                  style={{
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    backgroundColor: stMeta.bg,
+                                    borderColor: stMeta.border,
+                                    borderWidth: 1,
+                                    paddingHorizontal: 7,
+                                    paddingVertical: 2,
+                                    borderRadius: 6,
+                                  }}
+                                >
+                                  <Ionicons name="print-outline" size={11} color={stMeta.color} />
+                                  <Text style={{ fontSize: 11, fontWeight: '800', color: stMeta.color }}>
+                                    KOT: {stMeta.label} ({stMeta.ip})
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })()}
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFF8E7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: '#FDE68A' }}>
                               <Ionicons name="timer-outline" size={11} color="#B45309" />
                               <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
@@ -1926,10 +1968,32 @@ export default function MenuManagement() {
                             </View>
                           ) : null}
                         </View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, flexWrap: 'wrap' }}>
-                          <Text style={styles.stationTextSmall}>
-                            {item.station === 'coffee' || item.station === 'juice' ? 'Coffee' : item.station === 'fryer' ? 'Fryer' : 'Kitchen'}
-                          </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+                          {(() => {
+                            const stMeta = getStationDisplay(item.station);
+                            return (
+                              <TouchableOpacity
+                                onPress={() => handleCycleItemKotPrinter(item)}
+                                activeOpacity={0.75}
+                                style={{
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  gap: 3,
+                                  backgroundColor: stMeta.bg,
+                                  borderColor: stMeta.border,
+                                  borderWidth: 1,
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 6,
+                                }}
+                              >
+                                <Ionicons name="print-outline" size={10} color={stMeta.color} />
+                                <Text style={{ fontSize: 10.5, fontWeight: '800', color: stMeta.color }}>
+                                  {stMeta.label} ({stMeta.ip})
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })()}
                           <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
                             {item.prepTimeMin || (item.station === 'juice' ? 5 : 15)}m
                           </Text>
@@ -2605,8 +2669,8 @@ export default function MenuManagement() {
                     </View>
                   )}
 
-                  {/* Station / Preparation Area (Kanaf 3 LAN Stations) */}
-                  <Text style={[styles.inputLabel, { marginTop: 14 }]}>LAN Printer Routing / Station</Text>
+                  {/* Station / KOT Thermal Printer Routing (Kanaf 3 LAN Printers) */}
+                  <Text style={[styles.inputLabel, { marginTop: 14 }]}>KOT Printer Station (Select where this item prints)</Text>
                   <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                     <TouchableOpacity
                       style={[
@@ -2615,33 +2679,15 @@ export default function MenuManagement() {
                       ]}
                       onPress={() => {
                         setItemStation('main');
+                        setItemRegion('Pizza');
                         if (itemBeverageHandling === 'juice_bar_prepared') {
                           setItemBeverageHandling('kitchen_dish');
                         }
                       }}
                     >
-                      <Ionicons name="restaurant" size={16} color={itemStation === 'main' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
+                      <Ionicons name="pizza-outline" size={16} color={itemStation === 'main' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
                       <Text style={[styles.stationSelectText, itemStation === 'main' && styles.stationSelectTextActive]}>
-                        Kitchen
-                      </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.stationSelectBtn,
-                        (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectBtnActive,
-                      ]}
-                      onPress={() => {
-                        setItemStation('coffee');
-                        if (itemBeverageHandling === 'kitchen_dish') {
-                          setItemBeverageHandling('juice_bar_prepared');
-                        }
-                        if (itemPrepTime === '15') setItemPrepTime('5');
-                      }}
-                    >
-                      <Ionicons name="cafe" size={16} color={itemStation === 'coffee' || itemStation === 'juice' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
-                      <Text style={[styles.stationSelectText, (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectTextActive]}>
-                        Coffee Bar
+                        Pizza (192.168.10.134)
                       </Text>
                     </TouchableOpacity>
 
@@ -2652,15 +2698,36 @@ export default function MenuManagement() {
                       ]}
                       onPress={() => {
                         setItemStation('fryer');
+                        setItemRegion('Burger');
                         if (itemBeverageHandling === 'juice_bar_prepared') {
                           setItemBeverageHandling('kitchen_dish');
                         }
                         if (itemPrepTime === '15') setItemPrepTime('10');
                       }}
                     >
-                      <Ionicons name="flame" size={16} color={itemStation === 'fryer' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
+                      <Ionicons name="fast-food-outline" size={16} color={itemStation === 'fryer' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
                       <Text style={[styles.stationSelectText, itemStation === 'fryer' && styles.stationSelectTextActive]}>
-                        Fryer Bar
+                        Burger (192.168.10.133)
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.stationSelectBtn,
+                        (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectBtnActive,
+                      ]}
+                      onPress={() => {
+                        setItemStation('coffee');
+                        setItemRegion('Bar');
+                        if (itemBeverageHandling === 'kitchen_dish') {
+                          setItemBeverageHandling('juice_bar_prepared');
+                        }
+                        if (itemPrepTime === '15') setItemPrepTime('5');
+                      }}
+                    >
+                      <Ionicons name="cafe-outline" size={16} color={itemStation === 'coffee' || itemStation === 'juice' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
+                      <Text style={[styles.stationSelectText, (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectTextActive]}>
+                        Bar (192.168.10.135)
                       </Text>
                     </TouchableOpacity>
                   </View>

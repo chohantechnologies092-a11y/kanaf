@@ -2,6 +2,10 @@
   command = "npm run build"
   publish = "dist"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
 [build.environment]
   # Expo EXPO_PUBLIC_* variables (Firebase public client SDK config & public menu URL)
   # are intentionally embedded into the client web bundle and are NOT private server secrets.

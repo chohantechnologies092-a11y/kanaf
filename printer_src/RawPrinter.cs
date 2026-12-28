@@ -40,7 +40,7 @@ public class RawPrinter {
         byte[] pBytes = File.ReadAllBytes(szFileName);
         IntPtr hPrinter = IntPtr.Zero;
         DOCINFOA di = new DOCINFOA();
-        di.pDocName = "Sultan KOT Receipt";
+        di.pDocName = "Kanaf POS Receipt";
         di.pDataType = "RAW";
 
         if (OpenPrinter(szPrinterName.Normalize(), out hPrinter, IntPtr.Zero)) {

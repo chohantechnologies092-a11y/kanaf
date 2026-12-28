@@ -2828,24 +2828,24 @@ function isKdsNotificationsEnabled() {
 
 function normalizeStationKeyServer(station) {
   const s = String(station || '').trim().toLowerCase();
-  if (s === 'pos' || s === 'receipt' || s === 'bill') return 'pos';
-  if (s === 'coffee' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
-  if (s === 'fryer' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
+  if (s === 'pos' || s === 'receipt' || s === 'bill' || s === 'billing') return 'pos';
+  if (s === 'coffee' || s === 'bar' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
+  if (s === 'fryer' || s === 'burger' || s === 'burgers' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
   return 'main';
 }
 function getStationPrinterConfig(station) {
   const s = serverState.systemSettings || {};
   const norm = normalizeStationKeyServer(station);
   if (norm === 'pos') {
-    return { station: 'pos', mode: s.posPrinterMode || 'windows', printerName: s.posPrinterName || 'POS-80', host: s.posPrinterHost || '', port: Number(s.posPrinterPort) || 9100 };
+    return { station: 'pos', label: 'Billing Printer (USB)', mode: s.posPrinterMode || 'windows', printerName: s.posPrinterName || 'POS-80', host: s.posPrinterHost || '', port: Number(s.posPrinterPort) || 9100 };
   }
   if (norm === 'coffee') {
-    return { station: 'coffee', mode: s.coffeePrinterMode || s.juicePrinterMode || 'network', printerName: s.coffeePrinterName || s.juicePrinterName || 'CoffeeBar-LAN', host: s.coffeePrinterHost || s.juicePrinterHost || '', port: Number(s.coffeePrinterPort || s.juicePrinterPort) || 9100 };
+    return { station: 'coffee', label: 'Bar Printer', mode: s.coffeePrinterMode || s.juicePrinterMode || 'network', printerName: s.coffeePrinterName || s.juicePrinterName || 'Bar-LAN', host: s.coffeePrinterHost || s.juicePrinterHost || '192.168.10.135', port: Number(s.coffeePrinterPort || s.juicePrinterPort) || 9100 };
   }
   if (norm === 'fryer') {
-    return { station: 'fryer', mode: s.fryerPrinterMode || 'network', printerName: s.fryerPrinterName || 'FryerBar-LAN', host: s.fryerPrinterHost || '', port: Number(s.fryerPrinterPort) || 9100 };
+    return { station: 'fryer', label: 'Burger Printer', mode: s.fryerPrinterMode || 'network', printerName: s.fryerPrinterName || 'Burger-LAN', host: s.fryerPrinterHost || '192.168.10.133', port: Number(s.fryerPrinterPort) || 9100 };
   }
-  return { station: 'main', mode: s.kitchenPrinterMode || 'network', printerName: s.kitchenPrinterName || 'Kitchen-LAN', host: s.kitchenPrinterHost || '', port: Number(s.kitchenPrinterPort) || 9100 };
+  return { station: 'main', label: 'Pizza Printer', mode: s.kitchenPrinterMode || 'network', printerName: s.kitchenPrinterName || 'Pizza-LAN', host: s.kitchenPrinterHost || '192.168.10.134', port: Number(s.kitchenPrinterPort) || 9100 };
 }
 
 // Remote Print Agent Hub (Strict Workstation Isolation: 3rd Floor Main Kitchen vs Ground Floor Juice Bar)
@@ -3057,7 +3057,8 @@ function hasStationKotAlreadyQueuedOrPrinted(station, ticketOrId) {
     if (enqueuedStationKotKeys.has(k) || serverAutoPrintedTicketIds.has(k)) return true;
   }
   const tId = typeof ticketOrId === 'string' ? ticketOrId : String(ticketOrId?.id || '');
-  if (tId && serverPrintQueue.some((q) => q && q.station === station && String(q.ticket?.id) === tId)) {
+  const stQueue = serverStationQueues[station] || [];
+  if (tId && stQueue.some((q) => q && q.station === station && String(q.ticket?.id) === tId)) {
     return true;
   }
   const q = remotePrintQueues[station] || [];
@@ -3373,8 +3374,46 @@ function dispatchStationPrint(ticket, station, options = {}) {
     });
 }
 
-let isAutoPrintingTicket = false;
-const serverPrintQueue = [];
+// Independent per-station parallel queues so one offline printer (e.g. Burger .133)
+// NEVER blocks or delays Pizza (.134) or Bar (.135)!
+const serverStationQueues = { main: [], coffee: [], fryer: [] };
+const serverStationBusy = { main: false, coffee: false, fryer: false };
+const failedNetworkKotJobs = []; // Dead-letter queue for 1-click single-station retry without double-printing other stations
+
+function recordFailedStationKotJob(ticket, station, cfg, errorMsg) {
+  const key = `${station}:${String(ticket?.id || '')}`;
+  const existingIdx = failedNetworkKotJobs.findIndex((j) => j.key === key);
+  const entry = {
+    key,
+    ticketId: String(ticket?.id || ''),
+    tableName: ticket?.tableName || 'Takeaway',
+    station,
+    stationLabel: cfg.label || station.toUpperCase(),
+    printer: cfg.mode === 'network' ? `${cfg.host}:${cfg.port}` : cfg.printerName,
+    error: String(errorMsg || 'Printer unreachable'),
+    failedAt: Date.now(),
+    ticket: JSON.parse(JSON.stringify(ticket)),
+  };
+  if (existingIdx >= 0) failedNetworkKotJobs[existingIdx] = entry;
+  else failedNetworkKotJobs.unshift(entry);
+  if (failedNetworkKotJobs.length > 50) failedNetworkKotJobs.length = 50;
+  broadcastToClients({
+    type: 'KOT_PRINT_FAILED',
+    ticketId: entry.ticketId,
+    tableName: entry.tableName,
+    station: entry.station,
+    stationLabel: entry.stationLabel,
+    printer: entry.printer,
+    error: entry.error,
+    timestamp: entry.failedAt,
+  });
+}
+
+function clearFailedStationKotJob(station, ticketId) {
+  const key = `${station}:${String(ticketId || '')}`;
+  const idx = failedNetworkKotJobs.findIndex((j) => j.key === key);
+  if (idx >= 0) failedNetworkKotJobs.splice(idx, 1);
+}
 
 function queueAutoPrintTicket(ticket, requestedStation = 'auto') {
   if (!ticket || !ticket.id) return;
@@ -3402,12 +3441,11 @@ function queueAutoPrintTicket(ticket, requestedStation = 'auto') {
       continue;
     }
     if (hasStationKotAlreadyQueuedOrPrinted(st, ticket)) continue;
-    if (serverPrintQueue.some((q) => q.station === st && String(q.ticket?.id) === tId)) continue;
+    const stQ = serverStationQueues[st] || (serverStationQueues[st] = []);
+    if (stQ.some((q) => String(q.ticket?.id) === tId)) continue;
     claimStationKotPrintLock(st, ticket);
     const cfg = getStationPrinterConfig(st);
     if (cfg.mode === 'agent') {
-      // Non-blocking immediate agent enqueue so BOTH main & juice get kotDelivery[st].status='queued'
-      // synchronously BEFORE NEW_ORDER_ALERT is broadcast (eliminating any KDS browser duplicate race!)
       dispatchStationPrint(ticket, st, { waitForAck: false })
         .then((result) => {
           if (result && result.skipped) {
@@ -3419,56 +3457,65 @@ function queueAutoPrintTicket(ticket, requestedStation = 'auto') {
         })
         .catch(() => { });
     } else {
-      serverPrintQueue.push({ ticket, station: st });
+      stQ.push({ ticket, station: st });
+      processStationPrintQueue(st);
     }
   }
-
-  processServerPrintQueue();
 }
 
-function processServerPrintQueue() {
-  if (isAutoPrintingTicket) return;
-  const job = serverPrintQueue.shift();
+function processStationPrintQueue(station) {
+  const st = normalizeStationKeyServer(station);
+  if (serverStationBusy[st]) return;
+  const stQ = serverStationQueues[st];
+  if (!Array.isArray(stQ) || stQ.length === 0) return;
+  const job = stQ.shift();
   if (!job) return;
 
-  isAutoPrintingTicket = true;
-  const cfg = getStationPrinterConfig(job.station);
-  console.log(`[Sultan Hub Auto-Print] Routing ${job.station.toUpperCase()} KOT #${job.ticket.id} (${job.ticket.tableName || 'Takeaway'}) via ${cfg.mode} (${cfg.mode === 'network' ? cfg.host : cfg.printerName})...`);
+  serverStationBusy[st] = true;
+  const cfg = getStationPrinterConfig(st);
+  console.log(`[Kanaf Hub Auto-Print] Routing ${cfg.label || st.toUpperCase()} KOT #${job.ticket.id} (${job.ticket.tableName || 'Takeaway'}) via ${cfg.mode} (${cfg.mode === 'network' ? `${cfg.host}:${cfg.port}` : cfg.printerName})...`);
 
-  dispatchStationPrint(job.ticket, job.station, { waitForAck: false })
+  dispatchStationPrint(job.ticket, st, { waitForAck: false })
     .then((result) => {
       if (result && result.skipped) {
-        console.log(`[Sultan Hub Auto-Print] Skipped ${job.station.toUpperCase()} KOT #${job.ticket.id}: ${result.reason}`);
-        updateKotLedgerEntry(job.ticket.id, job.station, { printStatus: 'skipped', printError: result.reason || null });
+        console.log(`[Kanaf Hub Auto-Print] Skipped ${cfg.label || st} KOT #${job.ticket.id}: ${result.reason}`);
+        updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'skipped', printError: result.reason || null });
       } else if (result && result.queued) {
-        updateKotLedgerEntry(job.ticket.id, job.station, { printStatus: 'queued_agent', printError: null });
+        updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'queued_agent', printError: null });
       } else if (result && result.success) {
-        console.log(`[Sultan Hub Auto-Print] Direct ${job.station.toUpperCase()} KOT #${job.ticket.id} printed successfully to ${result.printer}.`);
-        updateKotLedgerEntry(job.ticket.id, job.station, { printStatus: 'printed', printError: null });
+        clearFailedStationKotJob(st, job.ticket.id);
+        console.log(`[Kanaf Hub Auto-Print] ${cfg.label || st} KOT #${job.ticket.id} printed successfully to ${result.printer}.`);
+        updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'printed', printError: null });
         broadcastToClients({
           type: 'TICKET_AUTO_PRINTED',
           ticketId: job.ticket.id,
-          station: job.station,
+          station: st,
           printer: result.printer,
           timestamp: Date.now(),
         });
       } else {
-        releaseStationKotPrintLock(job.station, job.ticket);
-        updateKotLedgerEntry(job.ticket.id, job.station, { printStatus: 'failed', printError: (result && result.error) || 'Print failed' });
+        releaseStationKotPrintLock(st, job.ticket);
+        const errText = (result && result.error) || 'Print failed';
+        updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'failed', printError: errText });
+        recordFailedStationKotJob(job.ticket, st, cfg, errText);
       }
       persistState();
     })
     .catch((err) => {
-      releaseStationKotPrintLock(job.station, job.ticket);
-      console.warn(`[Sultan Hub Auto-Print] Print error for ${job.station.toUpperCase()} #${job.ticket.id}:`, err.message);
-      updateKotLedgerEntry(job.ticket.id, job.station, { printStatus: 'failed', printError: err.message });
+      // Only release dedup lock if bytes were NOT dispatched on wire (prevents double-printing!)
+      if (!err || !err.bytesDispatched) {
+        releaseStationKotPrintLock(st, job.ticket);
+        recordFailedStationKotJob(job.ticket, st, cfg, err?.message || 'Printer unreachable');
+      }
+      console.warn(`[Kanaf Hub Auto-Print] Print error for ${cfg.label || st} #${job.ticket.id}:`, err.message);
+      updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'failed', printError: err.message });
       persistState();
     })
     .finally(() => {
       setTimeout(() => {
-        isAutoPrintingTicket = false;
-        processServerPrintQueue();
-      }, cfg.mode === 'agent' ? 15 : 180);
+        serverStationBusy[st] = false;
+        processStationPrintQueue(st);
+      }, cfg.mode === 'agent' ? 15 : 80);
     });
 }
 
@@ -7423,11 +7470,202 @@ async function handleRequest(req, res) {
   }
 
   // -------------------------------------------------------------
+  // KANAF REMOTE OTA AUTO-UPDATER (Home -> Client PC safe updates)
+  // NEVER touches kanaf-data.json, kanaf-pos-config.json, or backups!
+  // -------------------------------------------------------------
+  if (
+    (url.pathname === '/api/remote-update/check' ||
+      url.pathname === '/api/remote-update/status' ||
+      url.pathname === '/api/remote-update/apply') &&
+    (req.method === 'GET' || req.method === 'POST')
+  ) {
+    const readKanafConfig = () => {
+      try {
+        const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+        if (fs.existsSync(cfgPath)) return JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      } catch (_) {}
+      return {};
+    };
+    const cfg = readKanafConfig();
+    const manifestUrls = [
+      cfg.updateManifestUrl,
+      'https://kanaf.com.pk/kanaf-update.json',
+      'https://raw.githubusercontent.com/chohantechnologies092-a11y/kanaf/main/public/kanaf-update.json',
+    ].filter(Boolean);
+
+    const fetchManifest = async () => {
+      let lastErr = 'No update manifest URL reachable';
+      for (const mUrl of manifestUrls) {
+        try {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const t = controller ? setTimeout(() => controller.abort(), 8000) : null;
+          const r = await fetch(mUrl + (mUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), {
+            ...(controller ? { signal: controller.signal } : {}),
+            headers: { 'Cache-Control': 'no-cache' },
+          });
+          if (t) clearTimeout(t);
+          if (!r.ok) { lastErr = `HTTP ${r.status} from ${mUrl}`; continue; }
+          const data = await r.json();
+          if (data && (data.version || data.webVersion)) {
+            return { ok: true, manifestUrl: mUrl, manifest: data };
+          }
+          lastErr = `Invalid manifest JSON from ${mUrl}`;
+        } catch (err) {
+          lastErr = `${mUrl}: ${err.message}`;
+        }
+      }
+      return { ok: false, error: lastErr };
+    };
+
+    if (url.pathname === '/api/remote-update/status') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({
+        success: true,
+        currentVersion: SERVER_WEB_VERSION,
+        appName: 'Kanaf POS Hub',
+        manifestUrls,
+        dataProtected: ['kanaf-data.json', 'kanaf-pos-config.json', '.env', 'backups/'],
+      }));
+      return;
+    }
+
+    if (url.pathname === '/api/remote-update/check') {
+      fetchManifest().then((result) => {
+        if (!result.ok) {
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({
+            success: false,
+            currentVersion: SERVER_WEB_VERSION,
+            updateAvailable: false,
+            error: result.error,
+          }));
+          return;
+        }
+        const remoteVer = Number(result.manifest.webVersion || result.manifest.version || 0);
+        const updateAvailable = remoteVer > Number(SERVER_WEB_VERSION);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({
+          success: true,
+          currentVersion: SERVER_WEB_VERSION,
+          remoteVersion: remoteVer,
+          updateAvailable,
+          notes: result.manifest.notes || '',
+          zipUrl: result.manifest.zipUrl || '',
+          publishedAt: result.manifest.publishedAt || '',
+          manifestUrl: result.manifestUrl,
+        }));
+      }).catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: err.message }));
+      });
+      return;
+    }
+
+    if (url.pathname === '/api/remote-update/apply' && req.method === 'POST') {
+      (async () => {
+        try {
+          const check = await fetchManifest();
+          if (!check.ok || !check.manifest || !check.manifest.zipUrl) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ success: false, error: check.error || 'No zipUrl in remote update manifest' }));
+            return;
+          }
+          const remoteVer = Number(check.manifest.webVersion || check.manifest.version || 0);
+          const zipUrl = String(check.manifest.zipUrl);
+
+          // 1. Always take an immediate pre-update safety backup of client data & printer config
+          const backupDir = path.join(__dirname, 'backups');
+          if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+          const stamp = Date.now();
+          if (fs.existsSync(DATA_FILE)) {
+            fs.copyFileSync(DATA_FILE, path.join(backupDir, `pre-ota-v${SERVER_WEB_VERSION}-${stamp}-kanaf-data.json`));
+          }
+          const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+          if (fs.existsSync(cfgPath)) {
+            fs.copyFileSync(cfgPath, path.join(backupDir, `pre-ota-v${SERVER_WEB_VERSION}-${stamp}-kanaf-pos-config.json`));
+          }
+
+          // 2. Download update zip to staging folder
+          const updatesDir = path.join(__dirname, 'Updates');
+          const stageDir = path.join(updatesDir, `stage_${stamp}`);
+          if (!fs.existsSync(stageDir)) fs.mkdirSync(stageDir, { recursive: true });
+          const zipPath = path.join(updatesDir, `kanaf-ota-${stamp}.zip`);
+
+          const dlRes = await fetch(zipUrl, { headers: { 'Cache-Control': 'no-cache' } });
+          if (!dlRes.ok) throw new Error(`Download failed: HTTP ${dlRes.status}`);
+          const arrayBuf = await dlRes.arrayBuffer();
+          fs.writeFileSync(zipPath, Buffer.from(arrayBuf));
+
+          // 3. Extract zip into staging folder using Windows PowerShell Expand-Archive
+          const { execFileSync } = require('child_process');
+          execFileSync('powershell.exe', [
+            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+            `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${stageDir.replace(/'/g, "''")}' -Force`
+          ], { timeout: 60000 });
+
+          // 4. Safely copy ONLY code & UI assets; NEVER overwrite protected data/config files
+          const PROTECTED_NAMES = new Set([
+            'kanaf-data.json',
+            'kanaf-pos-config.json',
+            'server-data.json',
+            '.env',
+            'kanaf-system-logs.ndjson',
+            'backups',
+            'Updates',
+            'node.exe',
+          ]);
+          const copySafeRecursive = (srcRoot, dstRoot, isTopLevel) => {
+            const entries = fs.readdirSync(srcRoot, { withFileTypes: true });
+            for (const entry of entries) {
+              if (isTopLevel && PROTECTED_NAMES.has(entry.name)) continue;
+              if (entry.name.endsWith('.exe')) continue; // Live EXEs handled separately
+              const s = path.join(srcRoot, entry.name);
+              const d = path.join(dstRoot, entry.name);
+              if (entry.isDirectory()) {
+                if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
+                copySafeRecursive(s, d, false);
+              } else {
+                fs.copyFileSync(s, d);
+              }
+            }
+          };
+          copySafeRecursive(stageDir, __dirname, true);
+
+          // Cleanup temp staging files
+          try { fs.unlinkSync(zipPath); } catch (_) {}
+          try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch (_) {}
+
+          console.log(`[Kanaf OTA] Successfully applied remote update to v${remoteVer}. Restarting hub in 1.5s...`);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({
+            success: true,
+            updatedToVersion: remoteVer,
+            restarting: true,
+            message: `Updated cleanly to v${remoteVer} (all data & printer IPs preserved). Hub restarting...`,
+          }));
+
+          // Trigger clean restart (KanafServer.exe watchdog brings hub right back up within ~2 seconds)
+          setTimeout(() => {
+            try { saveData(true); } catch (_) {}
+            process.exit(0);
+          }, 1500);
+        } catch (err) {
+          console.error('[Kanaf OTA] Update failed:', err.message);
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: err.message }));
+        }
+      })();
+      return;
+    }
+  }
+
+  // -------------------------------------------------------------
   // CENTRAL 10-TABLET & 7-PC AUTO-UPDATER ENDPOINTS
   // -------------------------------------------------------------
   if (
     (url.pathname === '/api/app-update/info' ||
       url.pathname === '/api/desktop-update/info' ||
+      url.pathname === '/api/desktop-update/KanafPOS.exe' ||
       url.pathname === '/api/desktop-update/SultanRestaurant.exe' ||
       url.pathname === '/api/tablet-update/Sultan-POS-Tablet.apk' ||
       url.pathname === '/apk' ||
@@ -7455,10 +7693,12 @@ async function handleRequest(req, res) {
     };
 
     const exeInfo = findNewestFile([
+      path.join(__dirname, 'Updates', 'KanafPOS.exe'),
+      path.join(__dirname, 'KanafPOS.exe'),
+      'C:\\KanafPOS\\Updates\\KanafPOS.exe',
+      'C:\\KanafPOS\\KanafPOS.exe',
       path.join(__dirname, 'Updates', 'SultanRestaurant.exe'),
       path.join(__dirname, 'SultanRestaurant.exe'),
-      'C:\\SultanRestaurant\\Updates\\SultanRestaurant.exe',
-      'C:\\SultanRestaurant\\SultanRestaurant.exe',
     ], 50000);
 
     const apkInfo = findNewestFile([
@@ -11175,11 +11415,79 @@ function normalizeServerInvoicePaymentsToTotal(payments, invoiceTotal) {
         coffee: { config: getStationPrinterConfig('coffee'), agent: formatAgent('coffee'), pendingJobs: (remotePrintQueues.coffee || []).length },
         fryer: { config: getStationPrinterConfig('fryer'), agent: formatAgent('fryer'), pendingJobs: (remotePrintQueues.fryer || []).length },
         juice: { config: getStationPrinterConfig('coffee'), agent: formatAgent('coffee'), pendingJobs: (remotePrintQueues.coffee || []).length },
+        failedKotJobs: failedNetworkKotJobs.map(({ ticket: _t, ...rest }) => rest),
         timestamp: Date.now(),
       }));
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err.message }));
+    }
+    return;
+  }
+
+  // 8.4b Live LAN Printer TCP Health Check (Bar .135, Burger .133, Pizza .134)
+  if (url.pathname === '/api/print/health' && req.method === 'GET') {
+    try {
+      const pizzaCfg = getStationPrinterConfig('main');
+      const burgerCfg = getStationPrinterConfig('fryer');
+      const barCfg = getStationPrinterConfig('coffee');
+      const posCfg = getStationPrinterConfig('pos');
+      const probe = printerHelper && typeof printerHelper.checkNetworkPrinterHealth === 'function'
+        ? printerHelper.checkNetworkPrinterHealth
+        : async (h, p) => ({ online: false, host: h, port: p, error: 'Probe unavailable' });
+
+      const [pizza, burger, bar] = await Promise.all([
+        pizzaCfg.mode === 'network' ? probe(pizzaCfg.host, pizzaCfg.port) : Promise.resolve({ online: true, mode: pizzaCfg.mode, printerName: pizzaCfg.printerName }),
+        burgerCfg.mode === 'network' ? probe(burgerCfg.host, burgerCfg.port) : Promise.resolve({ online: true, mode: burgerCfg.mode, printerName: burgerCfg.printerName }),
+        barCfg.mode === 'network' ? probe(barCfg.host, barCfg.port) : Promise.resolve({ online: true, mode: barCfg.mode, printerName: barCfg.printerName }),
+      ]);
+
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({
+        ok: true,
+        printers: {
+          bar: { ...barCfg, ...bar },
+          burger: { ...burgerCfg, ...burger },
+          pizza: { ...pizzaCfg, ...pizza },
+          pos: { ...posCfg, online: true },
+        },
+        failedKotJobs: failedNetworkKotJobs.map(({ ticket: _t, ...rest }) => rest),
+        timestamp: Date.now(),
+      }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  // 8.4c Retry Failed Station KOT Job(s) ONLY (never reprints stations that already succeeded!)
+  if (url.pathname === '/api/print/retry-failed' && req.method === 'POST') {
+    try {
+      const data = await readRequestBody(req);
+      const targetKey = data && data.key ? String(data.key) : '';
+      const jobsToRetry = targetKey
+        ? failedNetworkKotJobs.filter((j) => j.key === targetKey)
+        : [...failedNetworkKotJobs];
+      const results = [];
+      for (const job of jobsToRetry) {
+        try {
+          const r = await dispatchStationPrint(job.ticket, job.station, { waitForAck: true, forceReprint: true });
+          if (r && r.success) {
+            clearFailedStationKotJob(job.station, job.ticketId);
+            updateKotLedgerEntry(job.ticketId, job.station, { printStatus: 'printed', printError: null });
+          }
+          results.push({ key: job.key, station: job.station, ticketId: job.ticketId, ...r });
+        } catch (err) {
+          results.push({ key: job.key, station: job.station, ticketId: job.ticketId, success: false, error: err.message });
+        }
+      }
+      persistState();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, results, remainingFailed: failedNetworkKotJobs.length }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
     }
     return;
   }
@@ -14621,28 +14929,30 @@ listenDualStack(
   }
 );
 
-listenDualStack(
-  server5000,
-  5000,
-  () => {
-    console.log(`Sultan POS Hub also active on Port 5000 (Firewall-Friendly LAN Range)`);
-  },
-  (err) => {
-    console.log('[Kanaf Hub] Port 5000 listener:', err.message);
-  }
-);
-
-if (server80) {
+if (process.env.KANAF_BIND_EXTRA_PORTS === '1') {
   listenDualStack(
-    server80,
-    80,
+    server5000,
+    5000,
     () => {
-      console.log(`Sultan POS Hub also active on Port 80 (Standard WWW HTTP)`);
+      console.log(`Kanaf POS Hub also active on Port 5000 (Firewall-Friendly LAN Range)`);
     },
     (err) => {
-      console.log('[Kanaf Hub] Port 80 listener:', err.message);
+      console.log('[Kanaf Hub] Port 5000 listener:', err.message);
     }
   );
+
+  if (server80) {
+    listenDualStack(
+      server80,
+      80,
+      () => {
+        console.log(`Kanaf POS Hub also active on Port 80 (Standard WWW HTTP)`);
+      },
+      (err) => {
+        console.log('[Kanaf Hub] Port 80 listener:', err.message);
+      }
+    );
+  }
 }
 
 // ==============================================================
@@ -14872,3 +15182,110 @@ function initLanPeerMesh() {
 }
 
 initLanPeerMesh();
+
+// ==============================================================
+// KANAF CLOUD SYNC BRIDGE (Local Windows EXE Hub <-> https://kanaf.com.pk/api/cloud-sync)
+// Non-blocking, offline-safe bidirectional sync so online browsers & main PC stay 100% synced!
+// ==============================================================
+function initKanafCloudBridge() {
+  let cloudSyncUrl = process.env.KANAF_CLOUD_SYNC_URL || 'https://kanaf.com.pk/api/cloud-sync';
+  let cloudSyncEnabled = true;
+  try {
+    const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (cfg.cloudSyncUrl) cloudSyncUrl = String(cfg.cloudSyncUrl);
+      if (cfg.cloudSyncEnabled === false) cloudSyncEnabled = false;
+    }
+  } catch (_) { }
+
+  if (!cloudSyncEnabled || !cloudSyncUrl) return;
+
+  let lastCloudPulledTs = 0;
+  let lastCloudPushedTs = 0;
+  let bridgeBusy = false;
+
+  const syncCycle = async () => {
+    if (bridgeBusy) return;
+    if (serverState?.systemSettings?.autoSyncEnabled === false) return;
+    bridgeBusy = true;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      const metaRes = await fetch(`${cloudSyncUrl}?meta=1`, {
+        headers: { 'X-Kanaf-Device': SERVER_INSTANCE_ID, 'Cache-Control': 'no-cache' },
+        ...(ctrl ? { signal: ctrl.signal } : {}),
+      });
+      if (t) clearTimeout(t);
+      if (!metaRes.ok) return;
+      const meta = await metaRes.json().catch(() => null);
+      if (!meta || !meta.ok) return;
+
+      const remoteTs = Number(meta.lastUpdated || 0);
+      const localTs = Number(serverState.lastUpdated || 0);
+
+      // 1. Pull newer cloud changes (e.g. inventory/menu edited from kanaf.com.pk on laptop/phone)
+      if (meta.hasData && remoteTs > lastCloudPulledTs && meta.senderId !== SERVER_INSTANCE_ID) {
+        const pCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const pt = pCtrl ? setTimeout(() => pCtrl.abort(), 9000) : null;
+        const fullRes = await fetch(cloudSyncUrl, {
+          headers: { 'X-Kanaf-Device': SERVER_INSTANCE_ID, 'Cache-Control': 'no-cache' },
+          ...(pCtrl ? { signal: pCtrl.signal } : {}),
+        });
+        if (pt) clearTimeout(pt);
+        if (fullRes.ok) {
+          const full = await fullRes.json().catch(() => null);
+          if (full && full.ok && full.state && typeof full.state === 'object') {
+            lastCloudPulledTs = Number(full.lastUpdated || remoteTs || Date.now());
+            applyStateUpdate(full.state, 'CLOUD_BRIDGE', null, { skipPeerPush: false });
+          }
+        }
+      }
+
+      // 2. Push local PC changes up to kanaf.com.pk cloud (only if local changed since last push or cloud is empty)
+      const hasLocalContent =
+        (Array.isArray(serverState.inventory) && serverState.inventory.length > 0) ||
+        (Array.isArray(serverState.invoices) && serverState.invoices.length > 0) ||
+        (Array.isArray(serverState.suppliers) && serverState.suppliers.length > 0) ||
+        (Array.isArray(serverState.menuItems) && serverState.menuItems.length > 0);
+      if (hasLocalContent && (!meta.hasData || localTs > lastCloudPushedTs)) {
+        const now = Date.now();
+        const packetId = `${SERVER_INSTANCE_ID}_cloud_${now}`;
+        const pushCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const pushTimer = pushCtrl ? setTimeout(() => pushCtrl.abort(), 12000) : null;
+        const pushRes = await fetch(cloudSyncUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Kanaf-Device': SERVER_INSTANCE_ID },
+          body: JSON.stringify({
+            senderId: SERVER_INSTANCE_ID,
+            packetId,
+            timestamp: now,
+            state: buildLeanBroadcastState(serverState, {
+              includeInvoices: true,
+              includeTickets: true,
+              includeKitchenConsumption: true,
+            }),
+          }),
+          ...(pushCtrl ? { signal: pushCtrl.signal } : {}),
+        });
+        if (pushTimer) clearTimeout(pushTimer);
+        if (pushRes.ok) {
+          const pushed = await pushRes.json().catch(() => null);
+          lastCloudPushedTs = Number(serverState.lastUpdated || now);
+          if (pushed && pushed.lastUpdated && Number(pushed.lastUpdated) > lastCloudPulledTs) {
+            lastCloudPulledTs = Number(pushed.lastUpdated);
+          }
+        }
+      }
+    } catch (_) {
+      // Offline or unreachable — silently retry next cycle without affecting local POS/printers
+    } finally {
+      bridgeBusy = false;
+    }
+  };
+
+  setTimeout(() => { syncCycle().catch(() => { }); }, 4000);
+  setInterval(() => { syncCycle().catch(() => { }); }, 15000);
+}
+
+initKanafCloudBridge();

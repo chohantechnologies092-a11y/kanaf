@@ -30,9 +30,9 @@ const inMemoryPrintedKeys = new Set<string>();
 
 function getStationLabel(station: KdsStation): string {
   const norm = normalizeStationKey(station);
-  if (norm === 'coffee') return 'COFFEE BAR KOT';
-  if (norm === 'fryer') return 'FRYER BAR KOT';
-  return 'MAIN KITCHEN KOT';
+  if (norm === 'coffee') return 'BAR KOT';
+  if (norm === 'fryer') return 'BURGER KOT';
+  return 'PIZZA KOT';
 }
 
 function readPrintedRegistry(): Record<string, number> {
@@ -269,16 +269,16 @@ export async function printKdsTestSlip(station: KdsStation): Promise<KdsTestPrin
   const stationLabel = getStationLabel(normStation);
   const testItemName =
     normStation === 'coffee'
-      ? 'Iced Spanish Latte (Test)'
+      ? 'Iced Spanish Latte (Bar Test)'
       : normStation === 'fryer'
-        ? 'Crispy Loaded Fries (Test)'
-        : 'Main Kitchen Dish (Test)';
+        ? 'Zinger Burger (Burger Test)'
+        : 'Chicken Fajita Pizza (Pizza Test)';
   const testTableName =
     normStation === 'coffee'
-      ? 'COFFEE BAR LAN PRINTER TEST'
+      ? 'BAR PRINTER TEST (192.168.10.135)'
       : normStation === 'fryer'
-        ? 'FRYER BAR LAN PRINTER TEST'
-        : 'KITCHEN LAN PRINTER TEST';
+        ? 'BURGER PRINTER TEST (192.168.10.133)'
+        : 'PIZZA PRINTER TEST (192.168.10.134)';
 
   const testTicket: Ticket = {
     id: `TEST-${Date.now().toString().slice(-4)}`,

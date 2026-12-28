@@ -214,26 +214,30 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   enableRecipesBomModule: true,
   autoDeductRecipeStock: true,
 
-  // Dedicated 4-Printer Routing for Kanaf (1 POS PC Printer + 3 LAN Station Printers)
+  // Dedicated 4-Printer Routing for Kanaf:
+  // 1) Billing/POS Printer (Direct USB POS-80 on Main Laptop)
+  // 2) Pizza Printer ('main')  -> LAN 192.168.10.134:9100
+  // 3) Burger Printer ('fryer') -> LAN 192.168.10.133:9100
+  // 4) Bar Printer ('coffee')   -> LAN 192.168.10.135:9100
   posPrinterMode: 'windows',
   posPrinterName: 'POS-80',
   posPrinterHost: '',
   posPrinterPort: 9100,
   kitchenPrinterMode: 'network',
-  kitchenPrinterName: 'Kitchen-LAN',
-  kitchenPrinterHost: '',
+  kitchenPrinterName: 'Pizza-LAN',
+  kitchenPrinterHost: '192.168.10.134',
   kitchenPrinterPort: 9100,
   coffeePrinterMode: 'network',
-  coffeePrinterName: 'CoffeeBar-LAN',
-  coffeePrinterHost: '',
+  coffeePrinterName: 'Bar-LAN',
+  coffeePrinterHost: '192.168.10.135',
   coffeePrinterPort: 9100,
   fryerPrinterMode: 'network',
-  fryerPrinterName: 'FryerBar-LAN',
-  fryerPrinterHost: '',
+  fryerPrinterName: 'Burger-LAN',
+  fryerPrinterHost: '192.168.10.133',
   fryerPrinterPort: 9100,
   juicePrinterMode: 'network',
-  juicePrinterName: 'CoffeeBar-LAN',
-  juicePrinterHost: '',
+  juicePrinterName: 'Bar-LAN',
+  juicePrinterHost: '192.168.10.135',
   juicePrinterPort: 9100,
 
   // Group 4 — Sales, CRM, Promotions & Returns

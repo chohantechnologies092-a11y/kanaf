@@ -145,7 +145,22 @@ export const DEVICE_ID = getStableDeviceId();
 
 const FIREBASE_REST_URL = FIREBASE_REST_BASE_URL ? `${FIREBASE_REST_BASE_URL}/kanaf_restaurant/live_state.json` : '';
 const FIREBASE_REST_LAST_UPDATED_URL = FIREBASE_REST_BASE_URL ? `${FIREBASE_REST_BASE_URL}/kanaf_restaurant/last_updated.json` : '';
+const DEFAULT_CLOUD_SYNC_ORIGIN = 'https://kanaf.com.pk';
 let isRtdbAccessible = false;
+let isCloudApiAvailable = false;
+let lastCloudSyncUpdated = 0;
+let cloudApiPollTimer: ReturnType<typeof setInterval> | null = null;
+let activeCloudApiPostAbort: AbortController | null = null;
+let isPollingCloudApi = false;
+
+function getCloudSyncApiUrl(): string {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
+    if (isPublicCloudHost()) {
+      return `${window.location.origin}/api/cloud-sync`;
+    }
+  }
+  return `${DEFAULT_CLOUD_SYNC_ORIGIN}/api/cloud-sync`;
+}
 
 let currentServerAddress = '127.0.0.1';
 let syncStatus: SyncStatus = 'offline';
@@ -594,9 +609,17 @@ async function fetchInitialFirebaseState() {
     }
   }
 
-  // 1. Direct Cloud Firestore state fetch (<100ms when internet is available, only if LAN didn't load)
-  // Waiter APKs and restaurant LAN browsers are strictly LAN-only (never touch Firebase directly)
+  // 1. Primary Cloud Sync API (Netlify Blobs strong-consistency /api/cloud-sync — zero 403, works across all browsers/devices!)
   if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED) {
+    const cloudStatus = await fetchFromCloudSyncApi();
+    if (cloudStatus === 'hydrated' || cloudStatus === 'empty') {
+      loadedRemotely = true;
+    }
+  }
+
+  // 2. Fallback Cloud Firestore state fetch (only if primary Cloud Sync API didn't load)
+  // Waiter APKs and restaurant LAN browsers are strictly LAN-only (never touch Firebase directly)
+  if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED && isFirebaseConfigured) {
     const firestoreDb = getFirestoreDb();
     if (firestoreDb) {
       try {
@@ -617,8 +640,8 @@ async function fetchInitialFirebaseState() {
     }
   }
 
-  // 2. Fallback to Firebase REST only if neither LAN nor Firestore loaded
-  if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED) {
+  // 3. Fallback to Firebase REST only if neither LAN, Cloud API, nor Firestore loaded
+  if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED && FIREBASE_REST_URL) {
     try {
       const res = await fetch(FIREBASE_REST_URL);
       if (res.ok) {
@@ -634,6 +657,184 @@ async function fetchInitialFirebaseState() {
   }
 
   hasReceivedInitialSync = true;
+}
+
+async function fetchFromCloudSyncApi(): Promise<'hydrated' | 'empty' | 'error'> {
+  try {
+    const apiUrl = getCloudSyncApiUrl();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 9000) : null;
+    const res = await fetch(apiUrl, {
+      cache: 'no-store',
+      headers: { 'X-Kanaf-Device': DEVICE_ID },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return 'error';
+    const data = await res.json().catch(() => null);
+    if (!data || !data.ok) return 'error';
+
+    isCloudApiAvailable = true;
+    isCloudConnected = true;
+    if (data.serverTime) updateServerClockOffset(Number(data.serverTime));
+
+    if (data.hasData && data.state && typeof data.state === 'object') {
+      const remoteTs = Number(data.lastUpdated || data.timestamp || Date.now());
+      if (remoteTs > lastCloudSyncUpdated) lastCloudSyncUpdated = remoteTs;
+      applyRemoteStateSafely(data.state, data.packetId, remoteTs);
+      return 'hydrated';
+    }
+
+    // Cloud store is live & healthy, just brand-new/empty — unlock local hydration and seed it
+    hasReceivedInitialSync = true;
+    hasHydratedRemoteOps = true;
+    syncStatus = 'connected';
+    lastSyncedAt = Date.now();
+    notifyListeners();
+    if (!isCustomerPortalRoute()) {
+      setTimeout(() => {
+        broadcastLocalState(true);
+      }, 250);
+    }
+    return 'empty';
+  } catch {
+    return 'error';
+  }
+}
+
+async function pollCloudSyncApi(forcePull = false) {
+  if (IS_CLOUD_FIREBASE_DISABLED || isLanConnected) return;
+  if (!forcePull && isApplyingRemoteUpdate) return;
+  if (isPollingCloudApi) return;
+  if (
+    !forcePull &&
+    Platform.OS === 'web' &&
+    typeof document !== 'undefined' &&
+    document.visibilityState === 'hidden'
+  ) {
+    return;
+  }
+
+  isPollingCloudApi = true;
+  try {
+    // Push any pending offline/queued local changes first (only after initial hydration)
+    if (hasUnsyncedLocalChanges && hasReceivedInitialSync && !isApplyingRemoteUpdate) {
+      broadcastLocalState(true);
+    }
+
+    const apiUrl = getCloudSyncApiUrl();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
+    const metaRes = await fetch(`${apiUrl}?meta=1`, {
+      cache: 'no-store',
+      headers: { 'X-Kanaf-Device': DEVICE_ID },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (timer) clearTimeout(timer);
+    if (!metaRes.ok) return;
+    const meta = await metaRes.json().catch(() => null);
+    if (!meta || !meta.ok) return;
+
+    isCloudApiAvailable = true;
+    isCloudConnected = true;
+    if (meta.serverTime) updateServerClockOffset(Number(meta.serverTime));
+    if (syncStatus !== 'connected') {
+      syncStatus = 'connected';
+      notifyListeners();
+    }
+
+    const remoteTs = Number(meta.lastUpdated || 0);
+    const shouldPull =
+      forcePull ||
+      !hasReceivedInitialSync ||
+      (meta.hasData &&
+        remoteTs > lastCloudSyncUpdated &&
+        meta.senderId !== DEVICE_ID &&
+        !hasSeenPacket(meta.packetId));
+
+    if (shouldPull) {
+      await fetchFromCloudSyncApi();
+    }
+  } catch {
+    // Silent retry on next 3.5s heartbeat
+  } finally {
+    isPollingCloudApi = false;
+  }
+}
+
+function pushToCloudSyncApi(payload: any, broadcastSeq: number, packetId: string) {
+  if (IS_CLOUD_FIREBASE_DISABLED || isLanConnected) return;
+  const apiUrl = getCloudSyncApiUrl();
+  if (activeCloudApiPostAbort) {
+    try {
+      activeCloudApiPostAbort.abort();
+    } catch { }
+    activeCloudApiPostAbort = null;
+  }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  if (controller) activeCloudApiPostAbort = controller;
+  const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+  fetch(apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Kanaf-Device': DEVICE_ID,
+    },
+    body: JSON.stringify(payload),
+    ...(controller ? { signal: controller.signal } : {}),
+  })
+    .then(async (res) => {
+      if (timer) clearTimeout(timer);
+      if (activeCloudApiPostAbort === controller) activeCloudApiPostAbort = null;
+      if (!res.ok) {
+        hasUnsyncedLocalChanges = true;
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (data && data.ok) {
+        isCloudApiAvailable = true;
+        isCloudConnected = true;
+        if (data.lastUpdated && Number(data.lastUpdated) > lastCloudSyncUpdated) {
+          lastCloudSyncUpdated = Number(data.lastUpdated);
+        }
+        if (unackedPacketId === packetId || broadcastSeq === currentBroadcastSeq) {
+          hasUnsyncedLocalChanges = false;
+          unackedPacketId = '';
+        }
+        lastSyncedAt = Date.now();
+        totalSyncedEvents++;
+        syncStatus = 'connected';
+        notifyListeners();
+      }
+    })
+    .catch((err) => {
+      if (timer) clearTimeout(timer);
+      if (activeCloudApiPostAbort === controller) activeCloudApiPostAbort = null;
+      if (err?.name === 'AbortError' && broadcastSeq !== currentBroadcastSeq) return;
+      hasUnsyncedLocalChanges = true;
+    });
+}
+
+function initCloudSyncApiPolling() {
+  if (IS_CLOUD_FIREBASE_DISABLED) return;
+  if (cloudApiPollTimer) clearInterval(cloudApiPollTimer);
+  cloudApiPollTimer = setInterval(() => {
+    pollCloudSyncApi(false).catch(() => { });
+  }, 3500);
+
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const onWake = () => {
+      pollCloudSyncApi(true).catch(() => { });
+    };
+    window.addEventListener('focus', onWake);
+    window.addEventListener('online', onWake);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') onWake();
+      });
+    }
+  }
 }
 
 /** Native browser Server-Sent Events (SSE) stream for zero-latency, sub-100ms real-time pushes */
@@ -1472,12 +1673,21 @@ function broadcastLocalState(force = false) {
     sendSingleFlightHttpSync();
   }
 
-  // 3. Cloud Firebase (Cloud/Remote Hosts & Master Admin Cloud APK ONLY — Restaurant LAN browsers & Waiter APKs strictly use Local Master Server!)
-  // Safety: Master Cloud APK NEVER pushes to Cloud Firestore until AFTER it has received initial live state from cloud/LAN.
+  // 3. Primary Cloud Sync API (/api/cloud-sync on Netlify Blobs — strong consistency, works across ALL browsers & devices!)
+  if (
+    !IS_CLOUD_FIREBASE_DISABLED &&
+    !isLanConnected &&
+    ((!isPublicCloudHost() && !IS_MASTER_ADMIN_APP) || hasReceivedInitialSync)
+  ) {
+    pushToCloudSyncApi(payload, broadcastSeq, packetId);
+  }
+
+  // 4. Secondary Cloud Firebase (optional fallback if Firebase rules are also enabled)
   if (
     !IS_CLOUD_FIREBASE_DISABLED &&
     isFirebaseConfigured &&
     !isLanConnected &&
+    !isCloudApiAvailable &&
     ((!isPublicCloudHost() && !IS_MASTER_ADMIN_APP) || hasReceivedInitialSync)
   ) {
     // Abort any older in-flight HTTP PUT so an older packet can never finish after a newer packet
@@ -1644,17 +1854,23 @@ export async function initSyncService() {
     }
   }
 
-  if (!IS_CLOUD_FIREBASE_DISABLED && isFirebaseConfigured) {
-    initFirebaseSync();
-    // Cloud/remote admin terminals listen in real time for customer 4G/5G QR orders from Firestore
-    if (!isCustomerPortalRoute()) {
-      startCloudOrdersListener(() => {
-        broadcastImmediately();
-      });
-      // Publish live menu & table snapshot to Cloud Firestore so QR scans always see up-to-date menu
-      setTimeout(() => {
-        publishPublicMenuToCloud(true);
-      }, 2000);
+  if (!IS_CLOUD_FIREBASE_DISABLED) {
+    // Primary Netlify Blobs Cloud Sync (always active on kanaf.com.pk & Master Cloud APK)
+    fetchInitialFirebaseState().catch(() => { });
+    initCloudSyncApiPolling();
+
+    if (isFirebaseConfigured) {
+      initFirebaseSync();
+      // Cloud/remote admin terminals listen in real time for customer 4G/5G QR orders from Firestore
+      if (!isCustomerPortalRoute()) {
+        startCloudOrdersListener(() => {
+          broadcastImmediately();
+        });
+        // Publish live menu & table snapshot to Cloud Firestore so QR scans always see up-to-date menu
+        setTimeout(() => {
+          publishPublicMenuToCloud(true);
+        }, 2000);
+      }
     }
   }
 
@@ -1687,8 +1903,15 @@ export async function initSyncService() {
 }
 
 export async function forceSyncNow(): Promise<boolean> {
-  if (hasUnsyncedLocalChanges && hasReceivedInitialSync && !isPublicCloudHost()) {
+  if (hasUnsyncedLocalChanges && hasReceivedInitialSync) {
     broadcastLocalState(true);
+  }
+  // 0. If on public cloud domain (kanaf.com.pk / netlify.app), sync immediately with /api/cloud-sync
+  if (!IS_CLOUD_FIREBASE_DISABLED && isPublicCloudHost()) {
+    const status = await fetchFromCloudSyncApi();
+    if (status === 'hydrated' || status === 'empty') {
+      return true;
+    }
   }
   // 1. Always try Local LAN Central Hub first (works 100% offline & online)
   let { httpUrl } = parseServerEndpoints(currentServerAddress);
@@ -1727,7 +1950,13 @@ export async function forceSyncNow(): Promise<boolean> {
     }
   }
 
-  // 3. Fallback to Cloud Firestore / Firebase Realtime DB ONLY on Cloud/Remote Hosts & Master Admin Cloud APK (NEVER on LAN terminals!)
+  // 3. Fallback to Primary Cloud Sync API (/api/cloud-sync) then Firebase ONLY on Cloud/Remote Hosts & Master Admin Cloud APK
+  if (!IS_CLOUD_FIREBASE_DISABLED) {
+    const apiStatus = await fetchFromCloudSyncApi();
+    if (apiStatus === 'hydrated' || apiStatus === 'empty') {
+      return true;
+    }
+  }
   if (!IS_CLOUD_FIREBASE_DISABLED && isFirebaseConfigured) {
     const firestoreDb = getFirestoreDb();
     if (firestoreDb) {

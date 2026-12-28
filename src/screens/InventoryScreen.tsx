@@ -583,7 +583,16 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     try {
       const base = getActiveServerHttpUrl();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.open(`${base}/api/admin/backups/export-json`, '_blank');
+        const host = (window.location?.hostname || '').toLowerCase();
+        const isPublicCloud =
+          host.includes('kanaf.com.pk') ||
+          host.endsWith('.netlify.app') ||
+          host.endsWith('.vercel.app');
+        if (isPublicCloud) {
+          window.open(`${window.location.origin}/api/cloud-sync?action=backup`, '_blank');
+        } else {
+          window.open(`${base}/api/admin/backups/export-json`, '_blank');
+        }
       } else {
         await handleCreateManualSnapshot();
       }
