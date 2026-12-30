@@ -1,3 +1,4 @@
+# Kanaf Sweets & Bakers POS — Production Netlify Config (v113)
 [build]
   command = "npm run build"
   publish = "dist"
