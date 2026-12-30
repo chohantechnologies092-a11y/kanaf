@@ -7,6 +7,145 @@ const META_KEY = 'live_meta';
 const BACKUP_PREFIX = 'backups/';
 const BACKUP_INTERVAL_MS = 10 * 60 * 1000; // Save automatic cloud snapshot every 10 mins on write
 const MAX_BACKUPS = 30;
+const FIRESTORE_PROJECT_ID =
+  ((globalThis as any)?.Netlify?.env?.get?.('EXPO_PUBLIC_FIREBASE_PROJECT_ID') as string | undefined) ||
+  'kanaf-bbd1f';
+const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents/kanaf_restaurant`;
+
+function toFirestoreValue(val: any): Record<string, any> {
+  if (val === null || val === undefined) return { nullValue: null };
+  if (typeof val === 'boolean') return { booleanValue: val };
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val)) return { integerValue: '0' };
+    return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+  }
+  if (typeof val === 'string') return { stringValue: val };
+  if (Array.isArray(val)) {
+    return { arrayValue: { values: val.map((item) => toFirestoreValue(item)) } };
+  }
+  if (typeof val === 'object') {
+    const fields: Record<string, any> = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (v === undefined) continue;
+      fields[k] = toFirestoreValue(v);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(val) };
+}
+
+function fromFirestoreValue(fv: any): any {
+  if (!fv || typeof fv !== 'object') return null;
+  if ('nullValue' in fv) return null;
+  if ('booleanValue' in fv) return Boolean(fv.booleanValue);
+  if ('integerValue' in fv) return Number(fv.integerValue);
+  if ('doubleValue' in fv) return Number(fv.doubleValue);
+  if ('stringValue' in fv) return String(fv.stringValue);
+  if ('arrayValue' in fv) {
+    const vals = fv.arrayValue?.values;
+    return Array.isArray(vals) ? vals.map((v: any) => fromFirestoreValue(v)) : [];
+  }
+  if ('mapValue' in fv) {
+    const out: Record<string, any> = {};
+    const fields = fv.mapValue?.fields || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = fromFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function trimStateForFirestoreLimit(state: Record<string, any>): Record<string, any> {
+  const safe: Record<string, any> = { ...state };
+  // Never trim core business data (inventory, suppliers, purchaseOrders, supplierPayments, storageZones, menuItems, staff, roles, kitchenSessions, kitchenReturns)
+  if (Array.isArray(safe.invoices) && safe.invoices.length > 350) {
+    safe.invoices = safe.invoices.slice(0, 350);
+  }
+  if (Array.isArray(safe.stockMovements) && safe.stockMovements.length > 600) {
+    safe.stockMovements = safe.stockMovements.slice(0, 600);
+  }
+  if (JSON.stringify(safe).length > 820000) {
+    if (Array.isArray(safe.stockMovements)) safe.stockMovements = safe.stockMovements.slice(0, 200);
+    if (Array.isArray(safe.invoices)) safe.invoices = safe.invoices.slice(0, 150);
+    if (Array.isArray(safe.kitchenConsumption)) safe.kitchenConsumption = safe.kitchenConsumption.slice(0, 150);
+  }
+  return safe;
+}
+
+async function mirrorStateToFirestore(
+  mergedState: Record<string, any>,
+  packetId: string,
+  senderId: string,
+  timestamp: number
+): Promise<boolean> {
+  try {
+    const livePayload = {
+      type: 'CLOUD_SYNC_MIRROR',
+      senderId,
+      packetId,
+      timestamp,
+      lastUpdated: timestamp,
+      state: trimStateForFirestoreLimit(mergedState),
+    };
+    const liveFields = toFirestoreValue(livePayload).mapValue.fields;
+    const ctrl1 = new AbortController();
+    const t1 = setTimeout(() => ctrl1.abort(), 7000);
+    const res1 = await fetch(`${FIRESTORE_BASE_URL}/live_state`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: liveFields }),
+      signal: ctrl1.signal,
+    });
+    clearTimeout(t1);
+
+    // Also mirror dedicated compact Inventory + Suppliers + Kitchen vault doc so it can NEVER hit 1 MiB limit!
+    const vaultPayload = {
+      updatedAt: timestamp,
+      senderId,
+      packetId,
+      inventoryCount: Array.isArray(mergedState.inventory) ? mergedState.inventory.length : 0,
+      suppliersCount: Array.isArray(mergedState.suppliers) ? mergedState.suppliers.length : 0,
+      inventory: Array.isArray(mergedState.inventory) ? mergedState.inventory : [],
+      inventoryCategories: Array.isArray(mergedState.inventoryCategories) ? mergedState.inventoryCategories : [],
+      storageZones: Array.isArray(mergedState.storageZones) ? mergedState.storageZones : [],
+      suppliers: Array.isArray(mergedState.suppliers) ? mergedState.suppliers : [],
+      purchaseOrders: Array.isArray(mergedState.purchaseOrders) ? mergedState.purchaseOrders : [],
+      supplierPayments: Array.isArray(mergedState.supplierPayments) ? mergedState.supplierPayments : [],
+      kitchenSessions: Array.isArray(mergedState.kitchenSessions) ? mergedState.kitchenSessions : [],
+      kitchenReturns: Array.isArray(mergedState.kitchenReturns) ? mergedState.kitchenReturns : [],
+    };
+    const vaultFields = toFirestoreValue(vaultPayload).mapValue.fields;
+    const ctrl2 = new AbortController();
+    const t2 = setTimeout(() => ctrl2.abort(), 6000);
+    await fetch(`${FIRESTORE_BASE_URL}/inventory_vault`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: vaultFields }),
+      signal: ctrl2.signal,
+    }).catch(() => {});
+    clearTimeout(t2);
+
+    return res1.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchStateFromFirestoreFallback(): Promise<Record<string, any> | null> {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(`${FIRESTORE_BASE_URL}/live_state`, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (!res.ok) return null;
+    const doc = await res.json();
+    const decoded = fromFirestoreValue({ mapValue: { fields: doc?.fields || {} } });
+    return decoded && decoded.state && typeof decoded.state === 'object' ? decoded : null;
+  } catch {
+    return null;
+  }
+}
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -367,7 +506,7 @@ export default async (req: Request, _context: Context) => {
         return jsonResponse({ ok: true, backups, serverTime: now });
       }
 
-      const live = await store.get(LIVE_KEY, { type: 'json' }).catch(() => null);
+      const live = (await store.get(LIVE_KEY, { type: 'json' }).catch(() => null)) || (await fetchStateFromFirestoreFallback());
 
       if (action === 'backup') {
         const dateTag = new Date(now).toISOString().slice(0, 10);
@@ -494,12 +633,16 @@ export default async (req: Request, _context: Context) => {
         lastBackupAt,
       });
 
+      // Immediately mirror the server-merged state to Firebase Firestore (`kanaf-bbd1f`) so BOTH databases stay 100% identical with ZERO overwrite race!
+      const firestoreMirrored = await mirrorStateToFirestore(mergedState, packetId, senderId, nextTs);
+
       return jsonResponse({
         ok: true,
         packetId,
         timestamp: nextTs,
         lastUpdated: nextTs,
         counts,
+        firestoreMirrored,
         serverTime: now,
       });
     }

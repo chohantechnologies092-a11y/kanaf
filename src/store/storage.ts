@@ -11,6 +11,29 @@ const noopStorage: StateStorage = {
 
 // Pending debounced writes for heavy stores so localStorage never blocks UI navigation or login
 const pendingWrites = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingValues = new Map<string, string>();
+
+// Flush all pending localStorage writes synchronously on page refresh / tab close so zero edits are ever lost!
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  const flushPendingLocalStorageWrites = () => {
+    try {
+      if (!window.localStorage) return;
+      pendingWrites.forEach((timer, key) => {
+        clearTimeout(timer);
+        const val = pendingValues.get(key);
+        if (val !== undefined) {
+          try {
+            window.localStorage.setItem(key, val);
+          } catch {}
+        }
+      });
+      pendingWrites.clear();
+      pendingValues.clear();
+    } catch {}
+  };
+  window.addEventListener('pagehide', flushPendingLocalStorageWrites);
+  window.addEventListener('beforeunload', flushPendingLocalStorageWrites);
+}
 
 const KANAF_STORAGE_PREFIX = 'kanaf_v2:';
 const toKanafKey = (name: string) => (name.startsWith(KANAF_STORAGE_PREFIX) ? name : `${KANAF_STORAGE_PREFIX}${name}`);
@@ -39,10 +62,12 @@ const webLocalStorage: StateStorage = {
         // Coalesce & defer heavy store writes off the synchronous UI click/login frame
         const existing = pendingWrites.get(key);
         if (existing) clearTimeout(existing);
+        pendingValues.set(key, value);
         pendingWrites.set(
           key,
           setTimeout(() => {
             pendingWrites.delete(key);
+            pendingValues.delete(key);
             try {
               window.localStorage.setItem(key, value);
             } catch {}
@@ -59,6 +84,7 @@ const webLocalStorage: StateStorage = {
         clearTimeout(existing);
         pendingWrites.delete(key);
       }
+      pendingValues.delete(key);
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(key);
       }

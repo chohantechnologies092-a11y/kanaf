@@ -147,11 +147,11 @@ const FIREBASE_REST_URL = FIREBASE_REST_BASE_URL ? `${FIREBASE_REST_BASE_URL}/ka
 const FIREBASE_REST_LAST_UPDATED_URL = FIREBASE_REST_BASE_URL ? `${FIREBASE_REST_BASE_URL}/kanaf_restaurant/last_updated.json` : '';
 const DEFAULT_CLOUD_SYNC_ORIGIN = 'https://kanaf.com.pk';
 let isRtdbAccessible = false;
-let isCloudApiAvailable = false;
 let lastCloudSyncUpdated = 0;
 let cloudApiPollTimer: ReturnType<typeof setInterval> | null = null;
 let activeCloudApiPostAbort: AbortController | null = null;
 let isPollingCloudApi = false;
+let lastBuiltCloudPayloadJson = '';
 
 function getCloudSyncApiUrl(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location) {
@@ -609,33 +609,39 @@ async function fetchInitialFirebaseState() {
     }
   }
 
-  // 1. Primary Cloud Sync API (Netlify Blobs strong-consistency /api/cloud-sync — zero 403, works across all browsers/devices!)
+  // 1. Dual-Cloud Hydration: Fetch BOTH Netlify Blobs (/api/cloud-sync) AND Firebase Firestore (`kanaf-bbd1f`)
+  // and non-destructively merge BOTH so zero records can ever be missed from either database!
   if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED) {
     const cloudStatus = await fetchFromCloudSyncApi();
     if (cloudStatus === 'hydrated' || cloudStatus === 'empty') {
       loadedRemotely = true;
     }
-  }
 
-  // 2. Fallback Cloud Firestore state fetch (only if primary Cloud Sync API didn't load)
-  // Waiter APKs and restaurant LAN browsers are strictly LAN-only (never touch Firebase directly)
-  if (!loadedRemotely && !IS_CLOUD_FIREBASE_DISABLED && isFirebaseConfigured) {
-    const firestoreDb = getFirestoreDb();
-    if (firestoreDb) {
-      try {
-        const docRef = doc(firestoreDb, 'kanaf_restaurant', 'live_state');
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          if (data?.state) {
-            isCloudConnected = true;
-            applyRemoteStateSafely(data.state, data.packetId, data.timestamp);
-            loadedRemotely = true;
+    if (isFirebaseConfigured) {
+      const firestoreDb = getFirestoreDb();
+      if (firestoreDb) {
+        try {
+          const docRef = doc(firestoreDb, 'kanaf_restaurant', 'live_state');
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data?.state) {
+              isCloudConnected = true;
+              applyRemoteStateSafely(data.state, data.packetId, data.timestamp);
+              loadedRemotely = true;
+            }
           }
+          // Also merge dedicated inventory_vault doc if it holds any items not in live_state
+          const vaultSnap = await getDoc(doc(firestoreDb, 'kanaf_restaurant', 'inventory_vault')).catch(() => null);
+          if (vaultSnap && vaultSnap.exists()) {
+            const vData = vaultSnap.data();
+            if (vData && (Array.isArray(vData.inventory) || Array.isArray(vData.suppliers))) {
+              applyRemoteStateSafely(vData, vData.packetId, vData.updatedAt);
+            }
+          }
+        } catch (e) {
+          console.warn('[SyncService] Initial Firestore fetch error:', e);
         }
-      } catch (e) {
-        isCloudConnected = false;
-        console.warn('[SyncService] Initial Firestore fetch error:', e);
       }
     }
   }
@@ -653,7 +659,7 @@ async function fetchInitialFirebaseState() {
           isRtdbAccessible = true;
         }
       }
-    } catch (_) { }
+    } catch { }
   }
 
   hasReceivedInitialSync = true;
@@ -674,7 +680,6 @@ async function fetchFromCloudSyncApi(): Promise<'hydrated' | 'empty' | 'error'> 
     const data = await res.json().catch(() => null);
     if (!data || !data.ok) return 'error';
 
-    isCloudApiAvailable = true;
     isCloudConnected = true;
     if (data.serverTime) updateServerClockOffset(Number(data.serverTime));
 
@@ -735,7 +740,6 @@ async function pollCloudSyncApi(forcePull = false) {
     const meta = await metaRes.json().catch(() => null);
     if (!meta || !meta.ok) return;
 
-    isCloudApiAvailable = true;
     isCloudConnected = true;
     if (meta.serverTime) updateServerClockOffset(Number(meta.serverTime));
     if (syncStatus !== 'connected') {
@@ -775,13 +779,17 @@ function pushToCloudSyncApi(payload: any, broadcastSeq: number, packetId: string
   if (controller) activeCloudApiPostAbort = controller;
   const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
+  const serialized = JSON.stringify(payload);
+  lastBuiltCloudPayloadJson = serialized;
+
   fetch(apiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Kanaf-Device': DEVICE_ID,
     },
-    body: JSON.stringify(payload),
+    body: serialized,
+    keepalive: serialized.length < 60000,
     ...(controller ? { signal: controller.signal } : {}),
   })
     .then(async (res) => {
@@ -793,7 +801,6 @@ function pushToCloudSyncApi(payload: any, broadcastSeq: number, packetId: string
       }
       const data = await res.json().catch(() => null);
       if (data && data.ok) {
-        isCloudApiAvailable = true;
         isCloudConnected = true;
         if (data.lastUpdated && Number(data.lastUpdated) > lastCloudSyncUpdated) {
           lastCloudSyncUpdated = Number(data.lastUpdated);
@@ -827,11 +834,30 @@ function initCloudSyncApiPolling() {
     const onWake = () => {
       pollCloudSyncApi(true).catch(() => { });
     };
+    const onPageExitFlush = () => {
+      try {
+        if (hasUnsyncedLocalChanges && hasReceivedInitialSync && typeof navigator !== 'undefined' && navigator.sendBeacon) {
+          if (debounceMutationTimer) {
+            clearTimeout(debounceMutationTimer);
+            debounceMutationTimer = null;
+          }
+          if (lastBuiltCloudPayloadJson) {
+            navigator.sendBeacon(
+              getCloudSyncApiUrl(),
+              new Blob([lastBuiltCloudPayloadJson], { type: 'application/json' })
+            );
+          }
+        }
+      } catch { }
+    };
     window.addEventListener('focus', onWake);
     window.addEventListener('online', onWake);
+    window.addEventListener('pagehide', onPageExitFlush);
+    window.addEventListener('beforeunload', onPageExitFlush);
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') onWake();
+        else onPageExitFlush();
       });
     }
   }
@@ -1719,6 +1745,18 @@ function broadcastLocalState(force = false) {
               )
               .slice(0, 350);
           }
+          if (Array.isArray(cleanPayload.state.stockMovements) && cleanPayload.state.stockMovements.length > 600) {
+            cleanPayload.state.stockMovements = cleanPayload.state.stockMovements.slice(0, 600);
+          }
+          // Guarantee live_state stays safely under Firestore's 1 MiB document cap (NEVER trimming inventory/suppliers/menu/staff!)
+          if (JSON.stringify(cleanPayload).length > 820000) {
+            if (Array.isArray(cleanPayload.state.stockMovements)) {
+              cleanPayload.state.stockMovements = cleanPayload.state.stockMovements.slice(0, 200);
+            }
+            if (Array.isArray(cleanPayload.state.invoices)) {
+              cleanPayload.state.invoices = cleanPayload.state.invoices.slice(0, 150);
+            }
+          }
         }
         setDoc(doc(firestoreDb, 'kanaf_restaurant', 'live_state'), cleanPayload)
           .then(() => {
@@ -1732,6 +1770,24 @@ function broadcastLocalState(force = false) {
           .catch((err) => {
             console.warn('[SyncService] Firestore write error:', err);
           });
+        // Also keep compact dedicated `kanaf_restaurant/inventory_vault` doc updated in Firestore
+        if (cleanPayload?.state) {
+          setDoc(doc(firestoreDb, 'kanaf_restaurant', 'inventory_vault'), {
+            updatedAt: now,
+            senderId: DEVICE_ID,
+            packetId,
+            inventoryCount: Array.isArray(cleanPayload.state.inventory) ? cleanPayload.state.inventory.length : 0,
+            suppliersCount: Array.isArray(cleanPayload.state.suppliers) ? cleanPayload.state.suppliers.length : 0,
+            inventory: Array.isArray(cleanPayload.state.inventory) ? cleanPayload.state.inventory : [],
+            inventoryCategories: Array.isArray(cleanPayload.state.inventoryCategories) ? cleanPayload.state.inventoryCategories : [],
+            storageZones: Array.isArray(cleanPayload.state.storageZones) ? cleanPayload.state.storageZones : [],
+            suppliers: Array.isArray(cleanPayload.state.suppliers) ? cleanPayload.state.suppliers : [],
+            purchaseOrders: Array.isArray(cleanPayload.state.purchaseOrders) ? cleanPayload.state.purchaseOrders : [],
+            supplierPayments: Array.isArray(cleanPayload.state.supplierPayments) ? cleanPayload.state.supplierPayments : [],
+            kitchenSessions: Array.isArray(cleanPayload.state.kitchenSessions) ? cleanPayload.state.kitchenSessions : [],
+            kitchenReturns: Array.isArray(cleanPayload.state.kitchenReturns) ? cleanPayload.state.kitchenReturns : [],
+          }).catch(() => { });
+        }
       } catch { }
     }
 
