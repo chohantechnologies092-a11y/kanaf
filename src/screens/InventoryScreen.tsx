@@ -216,7 +216,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     cost: string;
     threshold?: string;
   };
-  const [addModalMode, setAddModalMode] = useState<'batch' | 'single'>('batch');
+  const [addModalMode, setAddModalMode] = useState<'batch' | 'single'>('single');
   const [batchCategory, setBatchCategory] = useState<string>(INVENTORY_CATEGORIES[0]);
   const [batchItems, setBatchItems] = useState<BatchInventoryItem[]>([]);
 
@@ -1029,8 +1029,8 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
 
   // ---------------- Handlers ----------------
 
-  // Smart Auto-Generated Unique SKU Helper (Never duplicates even after deletions)
-  const generateNextSkuCode = (categoryName?: string) => {
+  // Smart Auto-Generated Unique SKU Helper (Never duplicates even after deletions or inside batch loops)
+  const generateNextSkuCode = (categoryName?: string, batchOffset = 0) => {
     const cleanCat = (categoryName || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
     const prefixMap: Record<string, string> = {
       MEAT: 'MT',
@@ -1056,7 +1056,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
         }
       }
     });
-    let nextNum = Math.max(maxNum + 1, inventory.length + 1);
+    let nextNum = Math.max(maxNum + 1, inventory.length + 1) + Math.max(0, batchOffset);
     let candidate = `SKU-${prefix}-${String(nextNum).padStart(3, '0')}`;
     while (existingCodes.has(candidate)) {
       nextNum++;
@@ -1079,33 +1079,18 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     setFormUrduName('');
     setFormCategory(defaultCat);
     setBatchCategory(defaultCat);
-    setAddModalMode('batch');
-    const catalog = getCatalogForCategory(defaultCat);
-    if (catalog.length > 0) {
-      setBatchItems(
-        catalog.map((c, i) => ({
-          id: `batch-${Date.now()}-${i + 1}`,
-          name: c.name,
-          category: defaultCat,
-          unit: c.unit || 'kg',
-          stock: '10',
-          cost: String(c.defaultCost),
-          threshold: '5',
-        }))
-      );
-    } else {
-      setBatchItems([
-        {
-          id: `batch-${Date.now()}-1`,
-          name: '',
-          category: defaultCat,
-          unit: 'kg',
-          stock: '10',
-          cost: '',
-          threshold: '5',
-        },
-      ]);
-    }
+    setAddModalMode('single');
+    setBatchItems([
+      {
+        id: `batch-${Date.now()}-1`,
+        name: '',
+        category: defaultCat,
+        unit: 'kg',
+        stock: '',
+        cost: '',
+        threshold: String(systemSettings.lowStockAlertThreshold || 5),
+      },
+    ]);
     setShowInlineCatCreator(false);
     setInlineNewCatInput('');
     setShowInlineZoneCreator(false);
@@ -1275,7 +1260,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
         const q = parseFloat(it.stock) || 0;
         const c = parseFloat(it.cost) || 0;
         const thresh = parseFloat(it.threshold || '') || (systemSettings.lowStockAlertThreshold || 5);
-        const itemSku = generateNextSkuCode(it.category || batchCategory);
+        const itemSku = generateNextSkuCode(it.category || batchCategory, idx);
         totalStockAdded += q;
         totalValueAdded += q * c;
 
@@ -1285,14 +1270,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
             : (it.category || batchCategory).toLowerCase() === 'beverages' && !isJuiceBarPreparedName(it.name, it.category || batchCategory)
             ? 'extras_store'
             : 'standard';
-        const effectiveLoc =
-          effectiveMode === 'chiller'
-            ? formLocation || 'Beverage Cold Room'
-            : effectiveMode === 'extras_store'
-            ? (formLocation === 'Beverage Cold Room' ? 'Extras Store' : formLocation || 'Extras Store')
-            : effectiveMode === 'juice_bar'
-            ? 'Juice Bar Station'
-            : formLocation || 'Main Central Store';
+        const effectiveLoc = formLocation || allStorageZoneNames[0] || '';
         const initialChillers =
           effectiveMode === 'chiller'
             ? allChillerFloors.reduce((acc, fl) => {
@@ -1344,14 +1322,7 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
     const expiryDaysNum = parseInt(formExpiryDays, 10);
 
     const singleMode: BeverageStorageMode = formBeverageStorageMode;
-    const singleLoc =
-      singleMode === 'chiller'
-        ? formLocation || 'Beverage Cold Room'
-        : singleMode === 'extras_store' && formLocation === 'Beverage Cold Room'
-        ? 'Extras Store'
-        : singleMode === 'juice_bar' && formLocation === 'Beverage Cold Room'
-        ? 'Juice Bar Station'
-        : formLocation || 'Main Central Store';
+    const singleLoc = formLocation || allStorageZoneNames[0] || '';
     const singleChillers =
       singleMode === 'chiller'
         ? allChillerFloors.reduce((acc, fl) => {
@@ -4810,21 +4781,21 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                       value={batchCategory}
                       onSelect={(val) => {
                         setBatchCategory(val);
-                        // Auto-sync items if batch currently empty or category changed
-                        const catalog = getCatalogForCategory(val);
-                        if (catalog.length > 0) {
-                          setBatchItems(
-                            catalog.map((c, i) => ({
-                              id: `batch-${Date.now()}-${i + 1}`,
-                              name: c.name,
-                              category: val,
-                              unit: c.unit || 'kg',
-                              stock: '10',
-                              cost: String(c.defaultCost),
-                              threshold: '5',
-                            }))
-                          );
-                        }
+                        setBatchItems((prev) =>
+                          prev.length === 0
+                            ? [
+                                {
+                                  id: `batch-${Date.now()}-1`,
+                                  name: '',
+                                  category: val,
+                                  unit: 'kg',
+                                  stock: '',
+                                  cost: '',
+                                  threshold: String(systemSettings.lowStockAlertThreshold || 5),
+                                },
+                              ]
+                            : prev.map((row) => (!row.name.trim() ? { ...row, category: val } : row))
+                        );
                       }}
                       icon="pricetag-outline"
                       searchable

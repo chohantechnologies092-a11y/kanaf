@@ -1682,12 +1682,12 @@ function broadcastLocalState(force = false) {
     pushToCloudSyncApi(payload, broadcastSeq, packetId);
   }
 
-  // 4. Secondary Cloud Firebase (optional fallback if Firebase rules are also enabled)
+  // 4. Dual-Write to Cloud Firebase Firestore (`kanaf-bbd1f` -> `kanaf_restaurant/live_state`)
+  // Always keep Firebase Firestore live-synced alongside Netlify Blobs so Firebase Console shows real-time data!
   if (
     !IS_CLOUD_FIREBASE_DISABLED &&
     isFirebaseConfigured &&
     !isLanConnected &&
-    !isCloudApiAvailable &&
     ((!isPublicCloudHost() && !IS_MASTER_ADMIN_APP) || hasReceivedInitialSync)
   ) {
     // Abort any older in-flight HTTP PUT so an older packet can never finish after a newer packet
