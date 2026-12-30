@@ -5,6 +5,7 @@ import { LogBox, Platform, Text, TouchableOpacity, View } from 'react-native';
 import CentralUpdateHost from '../components/CentralUpdateHost';
 import CashierOpsNotificationHost from '../components/CashierOpsNotificationHost';
 import { FloorManagerNotificationHost } from '../components/FloorManagerNotificationHost';
+import GlobalOnScreenKeyboard from '../components/GlobalOnScreenKeyboard';
 import IncomingCallHost from '../components/IncomingCallHost';
 import SessionSecurityHost from '../components/SessionSecurityHost';
 import StockAlarmHost from '../components/StockAlarmHost';
@@ -422,7 +423,8 @@ export default function RootLayout() {
           }
 
           @media print {
-            #sultan-global-version-badge {
+            #sultan-global-version-badge,
+            #kanaf-osk-root {
               display: none !important;
             }
           }
@@ -451,6 +453,8 @@ export default function RootLayout() {
       <SessionSecurityHost />
       {/* Central Auto-Updater for Android Tablets & Windows PCs */}
       <CentralUpdateHost />
+      {/* Global On-Screen Touch Keyboard (Available on Every Page with ON/OFF Toggle) */}
+      <GlobalOnScreenKeyboard />
       {!isNativeWaiterTablet && <SystemLogHost />}
     </>
   );
