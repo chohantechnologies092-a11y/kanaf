@@ -49,7 +49,6 @@ import { useSyncStatus } from '../hooks/useSyncStatus';
 import { broadcastImmediately, getActiveServerHttpUrl } from '../services/syncService';
 import SultanLogo from '../components/SultanLogo';
 import { SULTAN_LOGO_BASE64 } from '../constants/logoBase64';
-import { COMMON_INVENTORY_BY_CATEGORY } from './SuppliersScreen';
 import KitchenHandoverScreen from './KitchenHandoverScreen';
 import { useKitchenStore } from '../store/kitchenStore';
 
@@ -220,21 +219,6 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
   const [batchCategory, setBatchCategory] = useState<string>(INVENTORY_CATEGORIES[0]);
   const [batchItems, setBatchItems] = useState<BatchInventoryItem[]>([]);
 
-  const getCatalogForCategory = (cat: string) => {
-    if (COMMON_INVENTORY_BY_CATEGORY[cat]) return COMMON_INVENTORY_BY_CATEGORY[cat];
-    const lower = cat.toLowerCase();
-    for (const [key, items] of Object.entries(COMMON_INVENTORY_BY_CATEGORY)) {
-      if (key.toLowerCase().includes(lower) || lower.includes(key.toLowerCase().slice(0, 4))) {
-        return items;
-      }
-    }
-    return [];
-  };
-
-  const categoryInventoryCatalog = useMemo(() => {
-    return getCatalogForCategory(batchCategory);
-  }, [batchCategory]);
-
   const batchTotalStock = useMemo(() => {
     return batchItems.reduce((sum, item) => sum + (parseFloat(item.stock) || 0), 0);
   }, [batchItems]);
@@ -246,62 +230,6 @@ export default function InventoryScreen({ backRoute = '/manager/dashboard' }: Pr
       return sum + q * c;
     }, 0);
   }, [batchItems]);
-
-  const toggleOrAddItemToBatch = (itemName: string, defaultCost: number, defaultUnit: string) => {
-    const existingIdx = batchItems.findIndex((it) => it.name.trim().toLowerCase() === itemName.trim().toLowerCase());
-    if (existingIdx >= 0) {
-      if (batchItems.length > 1) {
-        setBatchItems(batchItems.filter((_, idx) => idx !== existingIdx));
-      } else {
-        setBatchItems([{ ...batchItems[0], name: '' }]);
-      }
-    } else {
-      if (batchItems.length === 1 && !batchItems[0].name.trim() && !batchItems[0].cost.trim()) {
-        setBatchItems([
-          {
-            id: `batch-${Date.now()}-1`,
-            name: itemName,
-            category: batchCategory,
-            unit: defaultUnit || 'kg',
-            stock: '10',
-            cost: defaultCost ? String(defaultCost) : '',
-            threshold: '5',
-          },
-        ]);
-      } else {
-        setBatchItems([
-          ...batchItems,
-          {
-            id: `batch-${Date.now()}-${batchItems.length + 1}`,
-            name: itemName,
-            category: batchCategory,
-            unit: defaultUnit || 'kg',
-            stock: '10',
-            cost: defaultCost ? String(defaultCost) : '',
-            threshold: '5',
-          },
-        ]);
-      }
-    }
-  };
-
-  const addAllCategoryItemsToBatch = (cat: string) => {
-    const catItems = getCatalogForCategory(cat);
-    if (catItems.length === 0) return;
-    const newBatch: BatchInventoryItem[] = catItems.map((c, idx) => {
-      const existing = batchItems.find((it) => it.name.trim().toLowerCase() === c.name.trim().toLowerCase());
-      return {
-        id: existing ? existing.id : `batch-${Date.now()}-${idx + 1}`,
-        name: c.name,
-        category: cat,
-        unit: c.unit || 'kg',
-        stock: existing ? existing.stock : '10',
-        cost: existing ? existing.cost : String(c.defaultCost),
-        threshold: existing ? existing.threshold : '5',
-      };
-    });
-    setBatchItems(newBatch);
-  };
 
   // Quick Movement Form State
   const [movementType, setMovementType] = useState<StockMovementType>('receive');
@@ -4753,26 +4681,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                       <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND.burgundy }}>
                         📁 Inventory Category:
                       </Text>
-                      {categoryInventoryCatalog.length > 0 && (
-                        <TouchableOpacity
-                          onPress={() => addAllCategoryItemsToBatch(batchCategory)}
-                          style={{
-                            backgroundColor: BRAND.burgundy,
-                            paddingHorizontal: 8,
-                            paddingVertical: 4,
-                            borderRadius: 6,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Ionicons name="duplicate-outline" size={13} color="#FFFFFF" />
-                          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                            + Add All ({categoryInventoryCatalog.length}) Items
-                          </Text>
-                        </TouchableOpacity>
-                      )}
                     </View>
 
                     <RoyalDropdown
@@ -4801,60 +4709,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                       searchable
                       style={{ marginBottom: 8, zIndex: 40 }}
                     />
-
-                    {/* Category Preset Chips */}
-                    {categoryInventoryCatalog.length > 0 && (
-                      <View style={{ marginTop: 4 }}>
-                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#64748B', marginBottom: 4 }}>
-                          👇      (Click to add {batchCategory} items):
-                        </Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          {categoryInventoryCatalog.map((preset) => {
-                            const isAdded = batchItems.some(
-                              (it) => it.name.trim().toLowerCase() === preset.name.trim().toLowerCase()
-                            );
-                            return (
-                              <TouchableOpacity
-                                key={preset.name}
-                                onPress={() => toggleOrAddItemToBatch(preset.name, preset.defaultCost, preset.unit)}
-                                style={[
-                                  {
-                                    paddingHorizontal: 8,
-                                    paddingVertical: 4,
-                                    borderRadius: 6,
-                                    backgroundColor: '#FFFFFF',
-                                    borderWidth: 1,
-                                    borderColor: '#CBD5E1',
-                                    flexDirection: 'row',
-                                    alignItems: 'center',
-                                    gap: 4,
-                                  },
-                                  isAdded && {
-                                    backgroundColor: '#DCFCE7',
-                                    borderColor: '#16A34A',
-                                  },
-                                ]}
-                                activeOpacity={0.75}
-                              >
-                                <Ionicons
-                                  name={isAdded ? 'checkmark-circle' : 'add-circle-outline'}
-                                  size={13}
-                                  color={isAdded ? '#15803D' : BRAND.burgundy}
-                                />
-                                <Text
-                                  style={[
-                                    { fontSize: 11, fontWeight: '600', color: '#334155' },
-                                    isAdded && { color: '#166534', fontWeight: '800' },
-                                  ]}
-                                >
-                                  {preset.name}
-                                </Text>
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
-                      </View>
-                    )}
                   </View>
 
                   {/* Active Items Table with Qty & Unit Price */}
@@ -5115,98 +4969,6 @@ Please confirm delivery schedule and send invoice copy. Shukriya!`;
                     >
                       <Ionicons name="add-circle" size={16} color={BRAND.burgundy} style={{ marginRight: 4 }} />
                       <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND.burgundy }}>+ New Category</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Preset chips for this category */}
-                  {(() => {
-                    const catItems = getCatalogForCategory(formCategory);
-                    if (catItems.length === 0) return null;
-                    return (
-                      <View style={{ marginBottom: 8 }}>
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: BRAND.burgundy, marginBottom: 4 }}>
-                          👇 {formCategory}    (Click to pick name):
-                        </Text>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                          <View style={{ flexDirection: 'row', gap: 6, paddingVertical: 2 }}>
-                            {catItems.map((c) => (
-                              <TouchableOpacity
-                                key={c.name}
-                                style={{
-                                  backgroundColor: formName === c.name ? '#FEF3C7' : '#F1F5F9',
-                                  borderColor: formName === c.name ? '#F59E0B' : '#CBD5E1',
-                                  borderWidth: 1,
-                                  paddingHorizontal: 8,
-                                  paddingVertical: 3,
-                                  borderRadius: 6,
-                                }}
-                                onPress={() => {
-                                  setFormName(c.name);
-                                  if (c.defaultCost) setFormCost(String(c.defaultCost));
-                                  if (c.unit) setFormUnit(c.unit);
-                                }}
-                              >
-                                <Text
-                                  style={{
-                                    fontSize: 11,
-                                    fontWeight: formName === c.name ? '800' : '600',
-                                    color: formName === c.name ? '#92400E' : '#334155',
-                                  }}
-                                >
-                                  {c.name}
-                                </Text>
-                              </TouchableOpacity>
-                            ))}
-                          </View>
-                        </ScrollView>
-                      </View>
-                    );
-                  })()}
-
-                  {/* Multi-Item Assistant Banner */}
-                  <View
-                    style={{
-                      backgroundColor: '#FEF3C7',
-                      borderWidth: 1,
-                      borderColor: '#FDE68A',
-                      borderRadius: 8,
-                      padding: 10,
-                      marginBottom: 10,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#92400E' }}>
-                        📦 Multiple items in {formCategory}?
-                      </Text>
-                      <Text style={{ fontSize: 10.5, color: '#78350F', marginTop: 1 }}>
-                               (Qty)   (Price)    
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={{
-                        backgroundColor: '#B45309',
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 6,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                      onPress={() => {
-                        setBatchCategory(formCategory);
-                        addAllCategoryItemsToBatch(formCategory);
-                        setAddModalMode('batch');
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <Ionicons name="layers" size={13} color="#FFFFFF" />
-                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>
-                        + Add All Items
-                      </Text>
                     </TouchableOpacity>
                   </View>
 
