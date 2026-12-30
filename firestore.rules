@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /sultan_restaurant/{document=**} {
+    match /kanaf_restaurant/{document=**} {
       allow read, write: if true;
     }
     match /{document=**} {
