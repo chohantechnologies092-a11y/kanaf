@@ -167,12 +167,13 @@ $manifestObj = @{
     zipUrl = "https://raw.githubusercontent.com/chohantechnologies092-a11y/kanaf/main/ota/kanaf-ota-update.zip"
 }
 $manifestJson = $manifestObj | ConvertTo-Json -Depth 4
-$manifestJson | Set-Content -Path "$releaseDir\kanaf-update.json" -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText("$releaseDir\kanaf-update.json", $manifestJson, $utf8NoBom)
 
 # Publish OTA files into repo paths (`public/kanaf-update.json` + `ota/kanaf-ota-update.zip`) so 1 git push updates all client PCs remotely!
 New-Item -ItemType Directory -Path "$root\ota" -Force | Out-Null
 Copy-Item $otaZip "$root\ota\kanaf-ota-update.zip" -Force
-$manifestJson | Set-Content -Path "$root\public\kanaf-update.json" -Encoding UTF8
+[System.IO.File]::WriteAllText("$root\public\kanaf-update.json", $manifestJson, $utf8NoBom)
 
 Write-Host "=== [7/7] Compiling standalone KanafPOS-Setup.exe ==="
 $setupExe = "$root\KanafPOS-Setup.exe"
