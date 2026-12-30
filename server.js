@@ -1783,20 +1783,20 @@ const INITIAL_STATE = {
     posPrinterHost: '',
     posPrinterPort: 9100,
     kitchenPrinterMode: 'network',
-    kitchenPrinterName: 'Kitchen-LAN',
-    kitchenPrinterHost: '',
+    kitchenPrinterName: 'Pizza-LAN',
+    kitchenPrinterHost: '192.168.10.134',
     kitchenPrinterPort: 9100,
     coffeePrinterMode: 'network',
-    coffeePrinterName: 'CoffeeBar-LAN',
-    coffeePrinterHost: '',
+    coffeePrinterName: 'Bar-LAN',
+    coffeePrinterHost: '192.168.10.135',
     coffeePrinterPort: 9100,
     fryerPrinterMode: 'network',
-    fryerPrinterName: 'FryerBar-LAN',
-    fryerPrinterHost: '',
+    fryerPrinterName: 'Burger-LAN',
+    fryerPrinterHost: '192.168.10.133',
     fryerPrinterPort: 9100,
     juicePrinterMode: 'network',
-    juicePrinterName: 'CoffeeBar-LAN',
-    juicePrinterHost: '',
+    juicePrinterName: 'Bar-LAN',
+    juicePrinterHost: '192.168.10.135',
     juicePrinterPort: 9100,
     updatedAt: 0,
   },
@@ -3027,23 +3027,27 @@ function syncPendingPrintJobsToState() {
 }
 
 function updateTicketKotDelivery(ticketId, station, patch) {
-  if (!ticketId || (station !== 'main' && station !== 'juice')) return null;
+  const normSt = normalizeStationKeyServer(station);
+  if (!ticketId || (normSt !== 'main' && normSt !== 'coffee' && normSt !== 'fryer')) return null;
   if (!Array.isArray(serverState.tickets)) return null;
   const idx = serverState.tickets.findIndex((t) => t && String(t.id) === String(ticketId));
   const nowTs = Date.now();
+  const buildDeliveryPatch = () => {
+    const entry = { ...patch, updatedAt: nowTs };
+    return normSt === 'coffee'
+      ? { coffee: entry, juice: entry }
+      : { [normSt]: entry };
+  };
   if (idx < 0) {
     // Even for Cancel/Minus KOTs (not stored in active tickets array), still broadcast live printer ACK!
     const ephemeralDelivery = {
       serverAckAt: nowTs,
-      [station]: {
-        ...patch,
-        updatedAt: nowTs,
-      },
+      ...buildDeliveryPatch(),
     };
     broadcastToClients({
       type: 'KOT_DELIVERY_UPDATE',
       ticketId: String(ticketId),
-      station,
+      station: normSt,
       kotDelivery: ephemeralDelivery,
       timestamp: nowTs,
     });
@@ -3051,15 +3055,13 @@ function updateTicketKotDelivery(ticketId, station, patch) {
   }
   const tk = serverState.tickets[idx];
   const prevDelivery = tk.kotDelivery && typeof tk.kotDelivery === 'object' ? tk.kotDelivery : {};
-  const prevStation = prevDelivery[station] && typeof prevDelivery[station] === 'object' ? prevDelivery[station] : {};
+  const prevStation = prevDelivery[normSt] && typeof prevDelivery[normSt] === 'object' ? prevDelivery[normSt] : {};
+  const mergedEntry = { ...prevStation, ...patch, updatedAt: nowTs };
   const updatedDelivery = {
     ...prevDelivery,
     serverAckAt: prevDelivery.serverAckAt || nowTs,
-    [station]: {
-      ...prevStation,
-      ...patch,
-      updatedAt: nowTs,
-    },
+    [normSt]: mergedEntry,
+    ...(normSt === 'coffee' ? { juice: mergedEntry } : {}),
   };
   serverState.tickets[idx] = {
     ...tk,
@@ -3068,7 +3070,7 @@ function updateTicketKotDelivery(ticketId, station, patch) {
   broadcastToClients({
     type: 'KOT_DELIVERY_UPDATE',
     ticketId: String(ticketId),
-    station,
+    station: normSt,
     kotDelivery: updatedDelivery,
     timestamp: nowTs,
   });
@@ -4746,7 +4748,7 @@ function readRequestBody(req) {
 // =========================================================================
 // READ-ONLY SERVER HEALTH TELEMETRY (Zero state mutation, ~0.1ms snapshot)
 // =========================================================================
-const SERVER_WEB_VERSION = 112;
+const SERVER_WEB_VERSION = 113;
 const MAX_HEALTH_HISTORY = 180; // 6 minutes @ 2s intervals (~15 KB RAM)
 const serverHealthMetrics = {
   startedAt: Date.now(),
@@ -13694,7 +13696,7 @@ function applyStateUpdate(partialState, senderId, originWs = null, options = {})
               'fryerPrinterMode', 'fryerPrinterName', 'fryerPrinterHost', 'fryerPrinterPort',
               'juicePrinterMode', 'juicePrinterName', 'juicePrinterHost', 'juicePrinterPort',
             ]) {
-              if (prevSys[pk] !== undefined) {
+              if (prevSys[pk] !== undefined && prevSys[pk] !== '') {
                 preservedPrinterConfig[pk] = prevSys[pk];
               }
             }

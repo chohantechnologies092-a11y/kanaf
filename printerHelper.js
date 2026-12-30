@@ -312,8 +312,8 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
   // and Emphasized + Double-Strike ON for dark, razor-sharp, zero-blur output in busy kitchens!
   parts.push(Buffer.from(esc + '@', 'ascii'));
   parts.push(Buffer.from(esc + 'M\x00', 'ascii')); // Font A (12x24 crisp bitmap)
-  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots (4mm) left margin for exact 80mm centering
-  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii')); // 512 dots printable area (32 left + 512 + 32 right = 576)
+  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots left margin (universal 512-dot safe centering)
+  parts.push(Buffer.from(gs + 'W\xe0\x01', 'ascii')); // 480 dots print area (40 cols * 12 dots; 32+480=512 fits all 80mm heads!)
   parts.push(Buffer.from(esc + 'E\x01', 'ascii')); // Emphasized ON
   parts.push(Buffer.from(esc + 'G\x01', 'ascii')); // Double-strike ON
 
@@ -650,8 +650,8 @@ function buildEscPosBillBuffer(invoice) {
   parts.push(Buffer.from(esc + 'M\x00', 'ascii'));
   parts.push(Buffer.from(esc + 'E\x01', 'ascii'));
   parts.push(Buffer.from(esc + 'G\x01', 'ascii'));
-  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots (4mm) left margin for exact 80mm centering
-  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii')); // 512 dots printable area
+  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots left margin (universal 512-dot safe centering)
+  parts.push(Buffer.from(gs + 'W\xe0\x01', 'ascii')); // 480 dots print area (32+480=512 fits all 80mm heads!)
 
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
   if (isUnpaid) {
