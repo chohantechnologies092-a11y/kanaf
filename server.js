@@ -1776,8 +1776,8 @@ const INITIAL_STATE = {
   },
   systemSettings: {
     restaurantName: 'KANAF',
-    tagline: 'Kitchen, Coffee Bar & Fryer Bar',
-    footerMessage: 'Thank you for dining with Kanaf!',
+    tagline: 'Kanaf Sweets & Bakers',
+    footerMessage: 'Thank you for visiting Kanaf Sweets & Bakers!',
     posPrinterMode: 'windows',
     posPrinterName: 'POS-80',
     posPrinterHost: '',
@@ -2775,6 +2775,31 @@ function mergeServerRolesSafely(existingRoles, incomingRoles) {
     }
   }
   return Array.from(roleMap.values());
+}
+
+// Auto-upgrade legacy slogans on existing client PC kanaf-data.json without touching any other data
+if (serverState.systemSettings && typeof serverState.systemSettings === 'object') {
+  const tl = String(serverState.systemSettings.tagline || '').trim().toLowerCase();
+  const ft = String(serverState.systemSettings.footerMessage || '').trim().toLowerCase();
+  let brandFixed = false;
+  if (
+    !tl ||
+    tl.includes('har mehman') ||
+    tl.includes('kitchen, coffee bar') ||
+    tl.includes('luxury dining') ||
+    tl.includes('royal mughlai') ||
+    tl.includes('cafe & bakers')
+  ) {
+    serverState.systemSettings.tagline = 'Kanaf Sweets & Bakers';
+    brandFixed = true;
+  }
+  if (!ft || ft.includes('dining with kanaf') || ft.includes('har mehman')) {
+    serverState.systemSettings.footerMessage = 'Thank you for visiting Kanaf Sweets & Bakers!';
+    brandFixed = true;
+  }
+  if (brandFixed) {
+    serverState.systemSettings.updatedAt = Date.now();
+  }
 }
 
 // Normalize saved roles on startup so every role has complete POS + CRUD permission keys
@@ -4721,7 +4746,7 @@ function readRequestBody(req) {
 // =========================================================================
 // READ-ONLY SERVER HEALTH TELEMETRY (Zero state mutation, ~0.1ms snapshot)
 // =========================================================================
-const SERVER_WEB_VERSION = 111;
+const SERVER_WEB_VERSION = 112;
 const MAX_HEALTH_HISTORY = 180; // 6 minutes @ 2s intervals (~15 KB RAM)
 const serverHealthMetrics = {
   startedAt: Date.now(),
@@ -15289,3 +15314,125 @@ function initKanafCloudBridge() {
 }
 
 initKanafCloudBridge();
+
+// ==============================================================
+// AUTOMATIC BACKGROUND REMOTE OTA UPDATER (Zero-Visit Updates from Home!)
+// Checks public/kanaf-update.json every 10 mins & on boot; safely updates
+// dist/, server.js, printerHelper.js while NEVER touching kanaf-data.json or printer IPs!
+// ==============================================================
+function initAutomaticBackgroundOta() {
+  let autoOtaEnabled = true;
+  let customManifestUrl = '';
+  try {
+    const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (cfg.autoOtaUpdate === false) autoOtaEnabled = false;
+      if (cfg.updateManifestUrl) customManifestUrl = String(cfg.updateManifestUrl);
+    }
+  } catch (_) { }
+  if (!autoOtaEnabled) return;
+
+  // Skip auto self-update inside developer workspace (when .git exists) so dev laptop isn't restarted mid-coding!
+  if (fs.existsSync(path.join(__dirname, '.git'))) {
+    console.log('[Kanaf Auto-OTA] Dev git repo detected — automatic self-restart disabled on dev machine.');
+    return;
+  }
+
+  let otaRunning = false;
+  const manifestUrls = [
+    'https://raw.githubusercontent.com/chohantechnologies092-a11y/kanaf/main/public/kanaf-update.json',
+    customManifestUrl,
+    'https://kanaf.com.pk/kanaf-update.json',
+  ].filter(Boolean);
+
+  const checkAndAutoApply = async () => {
+    if (otaRunning) return;
+    otaRunning = true;
+    try {
+      let manifest = null;
+      for (const mUrl of manifestUrls) {
+        try {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const t = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+          const r = await fetch(mUrl + (mUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), {
+            headers: { 'Cache-Control': 'no-cache' },
+            ...(ctrl ? { signal: ctrl.signal } : {}),
+          });
+          if (t) clearTimeout(t);
+          if (!r.ok) continue;
+          const j = await r.json().catch(() => null);
+          if (j && (j.webVersion || j.version) && j.zipUrl) {
+            manifest = j;
+            break;
+          }
+        } catch (_) { }
+      }
+      if (!manifest) return;
+      const remoteVer = Number(manifest.webVersion || manifest.version || 0);
+      if (!(remoteVer > Number(SERVER_WEB_VERSION))) return;
+
+      console.log(`[Kanaf Auto-OTA] New version v${remoteVer} found (current v${SERVER_WEB_VERSION}). Downloading silently...`);
+      const backupDir = path.join(__dirname, 'backups');
+      if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+      const stamp = Date.now();
+      if (fs.existsSync(DATA_FILE)) {
+        fs.copyFileSync(DATA_FILE, path.join(backupDir, `pre-auto-ota-v${SERVER_WEB_VERSION}-${stamp}-kanaf-data.json`));
+      }
+      const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+      if (fs.existsSync(cfgPath)) {
+        fs.copyFileSync(cfgPath, path.join(backupDir, `pre-auto-ota-v${SERVER_WEB_VERSION}-${stamp}-kanaf-pos-config.json`));
+      }
+
+      const updatesDir = path.join(__dirname, 'Updates');
+      const stageDir = path.join(updatesDir, `auto_stage_${stamp}`);
+      if (!fs.existsSync(stageDir)) fs.mkdirSync(stageDir, { recursive: true });
+      const zipPath = path.join(updatesDir, `kanaf-auto-ota-${stamp}.zip`);
+
+      const dlRes = await fetch(String(manifest.zipUrl), { headers: { 'Cache-Control': 'no-cache' } });
+      if (!dlRes.ok) throw new Error(`OTA zip HTTP ${dlRes.status}`);
+      fs.writeFileSync(zipPath, Buffer.from(await dlRes.arrayBuffer()));
+
+      const { execFileSync } = require('child_process');
+      execFileSync('powershell.exe', [
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+        `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${stageDir.replace(/'/g, "''")}' -Force`,
+      ], { timeout: 90000 });
+
+      const PROTECTED = new Set([
+        'kanaf-data.json', 'kanaf-pos-config.json', 'server-data.json',
+        '.env', 'kanaf-system-logs.ndjson', 'backups', 'Updates', 'node.exe',
+      ]);
+      const copySafe = (srcRoot, dstRoot, isTop) => {
+        for (const entry of fs.readdirSync(srcRoot, { withFileTypes: true })) {
+          if (isTop && PROTECTED.has(entry.name)) continue;
+          if (entry.name.endsWith('.exe')) continue;
+          const s = path.join(srcRoot, entry.name);
+          const d = path.join(dstRoot, entry.name);
+          if (entry.isDirectory()) {
+            if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
+            copySafe(s, d, false);
+          } else {
+            fs.copyFileSync(s, d);
+          }
+        }
+      };
+      copySafe(stageDir, __dirname, true);
+      try { fs.unlinkSync(zipPath); } catch (_) { }
+      try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch (_) { }
+
+      console.log(`[Kanaf Auto-OTA] Applied v${remoteVer} cleanly! Saving data & restarting hub...`);
+      try { persistStateImmediateOnly(); } catch (_) { }
+      setTimeout(() => process.exit(0), 1200);
+    } catch (err) {
+      console.warn('[Kanaf Auto-OTA] Check/apply skipped:', err.message);
+    } finally {
+      otaRunning = false;
+    }
+  };
+
+  setTimeout(() => { checkAndAutoApply().catch(() => { }); }, 20000);
+  setInterval(() => { checkAndAutoApply().catch(() => { }); }, 10 * 60 * 1000);
+}
+
+initAutomaticBackgroundOta();

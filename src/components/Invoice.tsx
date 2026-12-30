@@ -239,12 +239,25 @@ export async function printInvoiceReceipt(invoice: Invoice, precomputedQrCode?: 
     isUnpaidBill ? val.replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g, '').trim() : val;
   const sysSettings = useSettingsStore.getState().settings;
   const brandName = cleanTextForSlip((sysSettings.restaurantName || 'KANAF').trim()) || 'KANAF';
-  const brandTagline = cleanTextForSlip((sysSettings.tagline || 'LUXURY DINING & BANQUET').trim());
-  const brandAddress = cleanTextForSlip((sysSettings.address || 'Food Street, Culinary District, Lahore').trim());
+  const rawTag = cleanTextForSlip((sysSettings.tagline || '').trim());
+  const rawTagLower = rawTag.toLowerCase();
+  const brandTagline =
+    !rawTag ||
+    rawTagLower.includes('luxury dining') ||
+    rawTagLower.includes('kitchen, coffee bar') ||
+    rawTagLower.includes('har mehman') ||
+    rawTagLower.includes('cafe & bakers')
+      ? 'Kanaf Sweets & Bakers'
+      : rawTag;
+  const brandAddress = cleanTextForSlip((sysSettings.address || '').trim());
   const brandPhone = (sysSettings.phone || '0300-1234567').trim();
   const rawNtn = (sysSettings.ntnOrTaxId || '').trim();
   const brandNtn = rawNtn === '8943120-4' ? '' : rawNtn;
-  const brandFooter = cleanTextForSlip((sysSettings.footerMessage || 'Thank you for dining with Kanaf!').trim()) || 'Thank you for dining with Kanaf!';
+  const rawFooter = cleanTextForSlip((sysSettings.footerMessage || '').trim());
+  const brandFooter =
+    !rawFooter || rawFooter.toLowerCase().includes('dining with kanaf') || rawFooter.toLowerCase().includes('har mehman')
+      ? 'Thank you for visiting Kanaf Sweets & Bakers!'
+      : rawFooter;
   const taxLabel = sysSettings.taxLabel || 'GST Tax';
   const taxRate = sysSettings.taxEnabled ? sysSettings.taxRatePercent : 0;
   const currency = sysSettings.currencySymbol || 'Rs.';
@@ -396,29 +409,29 @@ export async function printInvoiceReceipt(invoice: Invoice, precomputedQrCode?: 
 
   const paymentsHtml = isUnpaidBill ? '' : (invoice.payments && invoice.payments.length > 0)
     ? invoice.payments.map(p => `
-      <div class="summary-row">
+      <div class="summary-row" style="color: #000000; font-weight: 800;">
         <span>${p.type === 'reference' ? `Billed to REFERENCE (${invoice.referenceHeadName || 'Account'})` : `Paid via ${p.type.toUpperCase()}`}:</span>
-        <span style="font-weight: bold;">Rs. ${(p.amount || 0).toLocaleString()}</span>
+        <span style="font-weight: 900; color: #000000;">Rs. ${(p.amount || 0).toLocaleString()}</span>
       </div>
       ${p.tendered && p.tendered > p.amount ? `
-        <div class="summary-row" style="color: #444; font-size: 90%;">
+        <div class="summary-row" style="color: #000000; font-weight: 800; font-size: 11px;">
           <span>Cash Tendered:</span>
-          <span>Rs. ${(p.tendered || 0).toLocaleString()}</span>
+          <span style="font-weight: 900; color: #000000;">Rs. ${(p.tendered || 0).toLocaleString()}</span>
         </div>
-        <div class="summary-row" style="color: #059669; font-weight: bold;">
+        <div class="summary-row" style="color: #000000; font-weight: 900; font-size: 11.5px;">
           <span>Change Returned:</span>
-          <span>Rs. ${(p.change || (p.tendered - p.amount) || 0).toLocaleString()}</span>
+          <span style="font-weight: 900; color: #000000;">Rs. ${(p.change || (p.tendered - p.amount) || 0).toLocaleString()}</span>
         </div>
       ` : ''}
     `).join('')
     : (invoice.tenderedAmount && invoice.changeReturned) ? `
-      <div class="summary-row">
+      <div class="summary-row" style="color: #000000; font-weight: 800; font-size: 11px;">
         <span>Cash Tendered:</span>
-        <span>Rs. ${(invoice.tenderedAmount || 0).toLocaleString()}</span>
+        <span style="font-weight: 900; color: #000000;">Rs. ${(invoice.tenderedAmount || 0).toLocaleString()}</span>
       </div>
-      <div class="summary-row" style="color: #059669; font-weight: bold;">
+      <div class="summary-row" style="color: #000000; font-weight: 900; font-size: 11.5px;">
         <span>Change Returned:</span>
-        <span>Rs. ${(invoice.changeReturned || 0).toLocaleString()}</span>
+        <span style="font-weight: 900; color: #000000;">Rs. ${(invoice.changeReturned || 0).toLocaleString()}</span>
       </div>
     ` : '';
 
@@ -876,12 +889,25 @@ export default function InvoiceComponent({ invoice, onClose }: InvoiceProps) {
     sysSettings.enableCustomerFeedbackQr !== false;
   const showLogo = sysSettings.showLogoOnReceipt !== false;
   const brandName = (sysSettings.restaurantName || 'KANAF').trim();
-  const brandTagline = (sysSettings.tagline || 'LUXURY DINING & BANQUET').trim();
-  const brandAddress = (sysSettings.address || 'Food Street, Culinary District, Lahore').trim();
+  const rawPreviewTag = (sysSettings.tagline || '').trim();
+  const rawPreviewTagLower = rawPreviewTag.toLowerCase();
+  const brandTagline =
+    !rawPreviewTag ||
+    rawPreviewTagLower.includes('luxury dining') ||
+    rawPreviewTagLower.includes('kitchen, coffee bar') ||
+    rawPreviewTagLower.includes('har mehman') ||
+    rawPreviewTagLower.includes('cafe & bakers')
+      ? 'Kanaf Sweets & Bakers'
+      : rawPreviewTag;
+  const brandAddress = (sysSettings.address || '').trim();
   const brandPhone = (sysSettings.phone || '0300-1234567').trim();
   const rawNtn = (sysSettings.ntnOrTaxId || '').trim();
   const brandNtn = rawNtn === '8943120-4' ? '' : rawNtn;
-  const brandFooter = (sysSettings.footerMessage || 'Thank you for dining with Kanaf!').trim();
+  const rawPreviewFooter = (sysSettings.footerMessage || '').trim();
+  const brandFooter =
+    !rawPreviewFooter || rawPreviewFooter.toLowerCase().includes('dining with kanaf') || rawPreviewFooter.toLowerCase().includes('har mehman')
+      ? 'Thank you for visiting Kanaf Sweets & Bakers!'
+      : rawPreviewFooter;
   const taxLabel = sysSettings.taxLabel || 'GST Tax';
   const taxRate = sysSettings.taxEnabled ? sysSettings.taxRatePercent : 0;
   const currency = sysSettings.currencySymbol || 'Rs.';

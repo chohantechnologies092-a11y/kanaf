@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Kanaf Cafe & Bakers POS")]
+[assembly: AssemblyTitle("Kanaf Sweets & Bakers POS")]
 [assembly: AssemblyProduct("Kanaf POS")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
@@ -85,7 +85,7 @@ namespace KanafPOSDesktop
             this.Controls.Add(pic);
 
             Label lblBrand = new Label();
-            lblBrand.Text = "KANAF CAFE & BAKERS";
+            lblBrand.Text = "KANAF SWEETS & BAKERS";
             lblBrand.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
             lblBrand.ForeColor = Color.FromArgb(232, 207, 175);
             lblBrand.Location = new Point(120, 42);

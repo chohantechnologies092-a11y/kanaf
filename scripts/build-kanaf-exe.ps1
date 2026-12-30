@@ -139,14 +139,12 @@ if (Test-Path "$root\public\menu-images") {
     Copy-Item "$root\public\menu-images\*" "$stageDir\public\menu-images" -Recurse -Force
 }
 
-# Also stage lightweight OTA update bundle (code + UI only, NEVER data/config)
+# Also stage lightweight OTA update bundle (code + UI only, NEVER data/config or unchanged heavy menu-images!)
 Copy-Item "$root\server.js" "$otaStageDir\server.js" -Force
 Copy-Item "$root\printerHelper.js" "$otaStageDir\printerHelper.js" -Force
 New-Item -ItemType Directory -Path "$otaStageDir\dist" -Force | Out-Null
-Copy-Item "$root\dist\*" "$otaStageDir\dist" -Recurse -Force
-if (Test-Path "$root\public\menu-images") {
-    New-Item -ItemType Directory -Path "$otaStageDir\public\menu-images" -Force | Out-Null
-    Copy-Item "$root\public\menu-images\*" "$otaStageDir\public\menu-images" -Recurse -Force
+Get-ChildItem -Path "$root\dist" | Where-Object { $_.Name -ne "menu-images" } | ForEach-Object {
+    Copy-Item $_.FullName -Destination (Join-Path "$otaStageDir\dist" $_.Name) -Recurse -Force
 }
 
 Write-Host "=== [6/7] Compressing KanafPayload.zip & kanaf-ota-update.zip ==="
@@ -160,15 +158,21 @@ if (Test-Path $otaZip) { Remove-Item $otaZip -Force }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($otaStageDir, $otaZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
 $verLine = Select-String -Path "$root\server.js" -Pattern "const SERVER_WEB_VERSION\s*=\s*(\d+)" | Select-Object -First 1
-$webVer = if ($verLine) { [int]$verLine.Matches[0].Groups[1].Value } else { 111 }
+$webVer = if ($verLine) { [int]$verLine.Matches[0].Groups[1].Value } else { 112 }
 $manifestObj = @{
     webVersion = $webVer
     version = $webVer
     publishedAt = (Get-Date).ToString("o")
-    notes = "Kanaf POS v$webVer (4-Printer KOT Router + Local Hub + Inventory & Kitchen Handover)"
-    zipUrl = "https://kanaf.com.pk/kanaf-ota-update.zip"
+    notes = "Kanaf Sweets & Bakers v$webVer (Centered KOT, Crisp Paid Bill, Sweets & Bakers Branding, Auto Background OTA)"
+    zipUrl = "https://raw.githubusercontent.com/chohantechnologies092-a11y/kanaf/main/ota/kanaf-ota-update.zip"
 }
-$manifestObj | ConvertTo-Json -Depth 4 | Set-Content -Path "$releaseDir\kanaf-update.json" -Encoding UTF8
+$manifestJson = $manifestObj | ConvertTo-Json -Depth 4
+$manifestJson | Set-Content -Path "$releaseDir\kanaf-update.json" -Encoding UTF8
+
+# Publish OTA files into repo paths (`public/kanaf-update.json` + `ota/kanaf-ota-update.zip`) so 1 git push updates all client PCs remotely!
+New-Item -ItemType Directory -Path "$root\ota" -Force | Out-Null
+Copy-Item $otaZip "$root\ota\kanaf-ota-update.zip" -Force
+$manifestJson | Set-Content -Path "$root\public\kanaf-update.json" -Encoding UTF8
 
 Write-Host "=== [7/7] Compiling standalone KanafPOS-Setup.exe ==="
 $setupExe = "$root\KanafPOS-Setup.exe"

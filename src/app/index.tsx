@@ -763,7 +763,7 @@ export default function WelcomeScreen({ forceLogin = false }: { forceLogin?: boo
                     </View>
 
                     <Text style={styles.podSubcaption}>
-                      {IS_MASTER_ADMIN_APP ? 'MASTER ADMIN • CLOUD EDITION' : 'KITCHEN • COFFEE BAR • FRYER BAR'}
+                      {IS_MASTER_ADMIN_APP ? 'KANAF SWEETS & BAKERS • CLOUD ADMIN' : 'KANAF SWEETS & BAKERS'}
                     </Text>
 
                     {/* Split-Login Left Card Showcase (fills space symmetrically beside login form on Desktop) */}

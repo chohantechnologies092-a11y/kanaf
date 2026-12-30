@@ -1126,8 +1126,8 @@ export default function ReportsScreen() {
   }
 
   const buildPdfPayload = (): FinancialReportPdfPayload => ({
-    restaurantName: settings?.restaurantName || 'KANAF & RESORT',
-    tagline: settings?.tagline || 'Royal Mughlai, BBQ & Family Playland',
+    restaurantName: settings?.restaurantName || 'KANAF SWEETS & BAKERS',
+    tagline: settings?.tagline || 'Kanaf Sweets & Bakers',
     address: settings?.address || '',
     phone: settings?.phone || '',
     ntnOrTaxId: settings?.ntnOrTaxId || '',
@@ -4394,7 +4394,7 @@ export default function ReportsScreen() {
               <View style={styles.printSheet}>
                 <View style={styles.printHeader}>
                   <Text style={styles.printRestName}>
-                    {(settings?.restaurantName || 'KANAF & RESORT').toUpperCase()}
+                    {(settings?.restaurantName || 'KANAF SWEETS & BAKERS').toUpperCase()}
                   </Text>
                   <Text style={styles.printSub}>EXECUTIVE PROFIT & LOSS AUDIT STATEMENT</Text>
                   <Text style={styles.printDate}>

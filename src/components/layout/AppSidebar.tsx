@@ -429,7 +429,7 @@ export default function AppSidebar({
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.brandSubtitle}>Restaurant Operations</Text>
+                <Text style={styles.brandSubtitle}>Kanaf Sweets &amp; Bakers</Text>
               </View>
             )}
           </TouchableOpacity>

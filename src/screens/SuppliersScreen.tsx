@@ -2769,7 +2769,7 @@ export default function SuppliersScreen({ backRoute = '/admin/dashboard' }: { ba
 
             {voucherPayment && (
               <View style={styles.voucherReceiptBox}>
-                <Text style={styles.voucherHeaderTitle}>Kanaf Cafe & Bakers</Text>
+                <Text style={styles.voucherHeaderTitle}>Kanaf Sweets &amp; Bakers</Text>
                 <Text style={styles.voucherHeaderSub}>Official Vendor Payment Voucher</Text>
                 <Text style={styles.voucherDashedLine}>--------------------------------------</Text>
 

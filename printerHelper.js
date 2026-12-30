@@ -307,12 +307,13 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
   const gs = '\x1d';
   const parts = [];
 
-  // Init printer: crisp native Font A (12x24), zero left margin, 512-dot printable width,
+  // Init printer: crisp native Font A (12x24), centered 32-dot (4mm) left margin + 512-dot printable width
+  // (= 32 left + 512 content + 32 right = 576 dots dead-center on 80mm POS-80 rolls),
   // and Emphasized + Double-Strike ON for dark, razor-sharp, zero-blur output in busy kitchens!
   parts.push(Buffer.from(esc + '@', 'ascii'));
   parts.push(Buffer.from(esc + 'M\x00', 'ascii')); // Font A (12x24 crisp bitmap)
-  parts.push(Buffer.from(gs + 'L\x00\x00', 'ascii'));
-  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii'));
+  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots (4mm) left margin for exact 80mm centering
+  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii')); // 512 dots printable area (32 left + 512 + 32 right = 576)
   parts.push(Buffer.from(esc + 'E\x01', 'ascii')); // Emphasized ON
   parts.push(Buffer.from(esc + 'G\x01', 'ascii')); // Double-strike ON
 
@@ -612,7 +613,7 @@ function buildPlainTextKot(ticket, station = 'all') {
   if (isDuplicate) {
     lines.push('*** DUPLICATE COPY ***');
   }
-  lines.push('Sultan Restaurant POS');
+  lines.push('Kanaf POS');
 
   return lines.join('\n');
 }
@@ -649,8 +650,8 @@ function buildEscPosBillBuffer(invoice) {
   parts.push(Buffer.from(esc + 'M\x00', 'ascii'));
   parts.push(Buffer.from(esc + 'E\x01', 'ascii'));
   parts.push(Buffer.from(esc + 'G\x01', 'ascii'));
-  parts.push(Buffer.from(gs + 'L\x00\x00', 'ascii'));
-  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii'));
+  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots (4mm) left margin for exact 80mm centering
+  parts.push(Buffer.from(gs + 'W\x00\x02', 'ascii')); // 512 dots printable area
 
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
   if (isUnpaid) {
@@ -667,7 +668,7 @@ function buildEscPosBillBuffer(invoice) {
   parts.push(Buffer.from(esc + '!\x18', 'ascii'));
   parts.push(Buffer.from('KANAF\n', 'ascii'));
   parts.push(Buffer.from(esc + '!\x08', 'ascii'));
-  parts.push(Buffer.from('KITCHEN • COFFEE BAR • FRYER BAR\n', 'ascii'));
+  parts.push(Buffer.from('KANAF SWEETS & BAKERS\n', 'ascii'));
   parts.push(Buffer.from('------------------------------------\n', 'ascii'));
 
   parts.push(Buffer.from(esc + 'a\x00', 'ascii'));

@@ -527,7 +527,7 @@ export default function SupplierLedgerScreen({ backRoute = '/admin/suppliers' }:
   // WhatsApp Statement Share
   const handleShareWhatsAppStatement = () => {
     const targetSup = selectedSupplier;
-    let msg = `*KANAF CAFE & BAKERS - VENDOR STATEMENT*\n`;
+    let msg = `*KANAF SWEETS & BAKERS - VENDOR STATEMENT*\n`;
     msg += `: ${new Date().toLocaleDateString('en-PK')}\n`;
     msg += `--------------------------------------\n`;
 
@@ -1732,7 +1732,7 @@ export default function SupplierLedgerScreen({ backRoute = '/admin/suppliers' }:
 
             {voucherPayment && (
               <View style={styles.thermalReceiptBox}>
-                <Text style={styles.receiptLogo}>Kanaf Cafe & Bakers</Text>
+                <Text style={styles.receiptLogo}>Kanaf Sweets &amp; Bakers</Text>
                 <Text style={styles.receiptSub}>Official Vendor Payment Voucher</Text>
                 <Text style={styles.receiptDivider}>------------------------------------------------</Text>
 
@@ -1788,7 +1788,7 @@ export default function SupplierLedgerScreen({ backRoute = '/admin/suppliers' }:
                 <Text style={styles.receiptDivider}>================================================</Text>
 
                 <Text style={styles.receiptFooter}>
-                  Authorized Accounts Officer • Kanaf Cafe & Bakers Management System
+                  Authorized Accounts Officer • Kanaf Sweets & Bakers Management System
                 </Text>
               </View>
             )}

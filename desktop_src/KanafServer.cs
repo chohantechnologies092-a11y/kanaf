@@ -13,7 +13,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Kanaf Cafe & Bakers - 24/7 Server Hub")]
+[assembly: AssemblyTitle("Kanaf Sweets & Bakers - 24/7 Server Hub")]
 [assembly: AssemblyProduct("Kanaf POS")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
@@ -82,7 +82,7 @@ namespace KanafPOSServer
 
         private void InitializeComponent()
         {
-            this.Text = "Kanaf Cafe & Bakers — 24/7 POS & 4-Printer Server Hub";
+            this.Text = "Kanaf Sweets & Bakers — 24/7 POS & 4-Printer Server Hub";
             this.Size = new Size(760, 680);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -126,7 +126,7 @@ namespace KanafPOSServer
             pnlHeader.Controls.Add(picLogo);
 
             lblHeaderTitle = new Label();
-            lblHeaderTitle.Text = "KANAF CAFE & BAKERS — POS SERVER HUB";
+            lblHeaderTitle.Text = "KANAF SWEETS & BAKERS — POS SERVER HUB";
             lblHeaderTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
             lblHeaderTitle.ForeColor = Color.FromArgb(232, 207, 175); // Kanaf Warm Beige
             lblHeaderTitle.Location = new Point(90, 16);

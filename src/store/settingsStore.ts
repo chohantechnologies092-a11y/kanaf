@@ -153,11 +153,11 @@ export interface SystemSettings {
 
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   restaurantName: 'KANAF',
-  tagline: 'Kitchen, Coffee Bar & Fryer Bar',
+  tagline: 'Kanaf Sweets & Bakers',
   phone: '',
   address: '',
   ntnOrTaxId: '',
-  footerMessage: 'Thank you for dining with Kanaf!',
+  footerMessage: 'Thank you for visiting Kanaf Sweets & Bakers!',
   showLogoOnReceipt: true,
   showQrOnReceipt: true,
 
@@ -329,26 +329,56 @@ export const useSettingsStore = create<SettingsState>()(
           const curCancelTs = Number(state.settings.cancellationPasswordUpdatedAt || 0);
           const incCancelTs = Number(incoming.cancellationPasswordUpdatedAt || 0);
           const preserveLocalCancel = curCancelTs > 0 && incCancelTs < curCancelTs;
-          return {
-            settings: {
-              ...DEFAULT_SYSTEM_SETTINGS,
-              ...state.settings,
-              ...incoming,
-              ...(preserveLocalCancel
-                ? {
-                    cancellationPasswordEnabled: state.settings.cancellationPasswordEnabled,
-                    cancellationPassword: state.settings.cancellationPassword,
-                    cancellationPasswordUpdatedAt: state.settings.cancellationPasswordUpdatedAt,
-                  }
-                : {}),
-            },
+          const mergedSettings = {
+            ...DEFAULT_SYSTEM_SETTINGS,
+            ...state.settings,
+            ...incoming,
+            ...(preserveLocalCancel
+              ? {
+                  cancellationPasswordEnabled: state.settings.cancellationPasswordEnabled,
+                  cancellationPassword: state.settings.cancellationPassword,
+                  cancellationPasswordUpdatedAt: state.settings.cancellationPasswordUpdatedAt,
+                }
+              : {}),
           };
+          const oldTagline = String(mergedSettings.tagline || '').trim().toLowerCase();
+          if (
+            !oldTagline ||
+            oldTagline.includes('kitchen, coffee bar') ||
+            oldTagline.includes('luxury dining') ||
+            oldTagline.includes('har mehman') ||
+            oldTagline.includes('cafe & bakers')
+          ) {
+            mergedSettings.tagline = 'Kanaf Sweets & Bakers';
+          }
+          const oldFooter = String(mergedSettings.footerMessage || '').trim().toLowerCase();
+          if (!oldFooter || oldFooter.includes('dining with kanaf') || oldFooter.includes('har mehman')) {
+            mergedSettings.footerMessage = 'Thank you for visiting Kanaf Sweets & Bakers!';
+          }
+          return { settings: mergedSettings };
         });
       },
     }),
     {
       name: 'kanaf-system-settings-storage',
       storage: appStorage,
+      onRehydrateStorage: () => (state) => {
+        if (!state?.settings) return;
+        const tl = String(state.settings.tagline || '').trim().toLowerCase();
+        if (
+          !tl ||
+          tl.includes('kitchen, coffee bar') ||
+          tl.includes('luxury dining') ||
+          tl.includes('har mehman') ||
+          tl.includes('cafe & bakers')
+        ) {
+          state.settings.tagline = 'Kanaf Sweets & Bakers';
+        }
+        const ft = String(state.settings.footerMessage || '').trim().toLowerCase();
+        if (!ft || ft.includes('dining with kanaf') || ft.includes('har mehman')) {
+          state.settings.footerMessage = 'Thank you for visiting Kanaf Sweets & Bakers!';
+        }
+      },
     }
   )
 );

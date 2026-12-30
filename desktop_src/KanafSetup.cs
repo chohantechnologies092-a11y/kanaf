@@ -9,9 +9,9 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Kanaf Cafe & Bakers POS Installer")]
-[assembly: AssemblyDescription("One-Click Standalone Installer for Kanaf POS & 4-Printer KOT Hub")]
-[assembly: AssemblyProduct("Kanaf Cafe & Bakers POS")]
+[assembly: AssemblyTitle("Kanaf Sweets & Bakers POS Installer")]
+[assembly: AssemblyDescription("One-Click Standalone Installer for Kanaf Sweets & Bakers POS & 4-Printer KOT Hub")]
+[assembly: AssemblyProduct("Kanaf Sweets & Bakers POS")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
 
@@ -38,7 +38,7 @@ namespace KanafPOSSetup
 
         private void InitializeComponent()
         {
-            this.Text = "Kanaf Cafe & Bakers — POS & 4-Printer Setup";
+            this.Text = "Kanaf Sweets & Bakers — POS & 4-Printer Setup";
             this.Size = new Size(590, 515);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -59,7 +59,7 @@ namespace KanafPOSSetup
             };
 
             Label lblBrand = new Label();
-            lblBrand.Text = "KANAF CAFE & BAKERS";
+            lblBrand.Text = "KANAF SWEETS & BAKERS";
             lblBrand.Font = new Font("Segoe UI", 17F, FontStyle.Bold);
             lblBrand.ForeColor = Color.FromArgb(232, 207, 175);
             lblBrand.Location = new Point(22, 16);
@@ -147,7 +147,7 @@ namespace KanafPOSSetup
             curY += 38;
 
             lblStatus = new Label();
-            lblStatus.Text = "Ready to install Kanaf Cafe & Bakers POS. Click Install below.";
+            lblStatus.Text = "Ready to install Kanaf Sweets & Bakers POS. Click Install below.";
             lblStatus.Font = new Font("Segoe UI", 9F, FontStyle.Regular);
             lblStatus.ForeColor = Color.FromArgb(230, 225, 220);
             lblStatus.Location = new Point(24, curY);
@@ -362,14 +362,14 @@ namespace KanafPOSSetup
                 string icoPath = Path.Combine(installDir, "assets", "kanaf.ico");
                 if (!File.Exists(icoPath)) icoPath = posExe;
 
-                CreateShortcut(Path.Combine(desktop, "Kanaf POS.lnk"), posExe, installDir, icoPath + ",0", "Kanaf Cafe & Bakers POS");
-                CreateShortcut(Path.Combine(desktop, "Kanaf Server Hub.lnk"), srvExe, installDir, icoPath + ",0", "Kanaf 24/7 Server & 4-Printer Hub");
+                CreateShortcut(Path.Combine(desktop, "Kanaf POS.lnk"), posExe, installDir, icoPath + ",0", "Kanaf Sweets & Bakers POS");
+                CreateShortcut(Path.Combine(desktop, "Kanaf Server Hub.lnk"), srvExe, installDir, icoPath + ",0", "Kanaf Sweets & Bakers 24/7 Server & 4-Printer Hub");
 
                 try
                 {
-                    string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Kanaf Cafe & Bakers");
+                    string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Kanaf Sweets & Bakers");
                     Directory.CreateDirectory(startMenu);
-                    CreateShortcut(Path.Combine(startMenu, "Kanaf POS.lnk"), posExe, installDir, icoPath + ",0", "Kanaf Cafe & Bakers POS");
+                    CreateShortcut(Path.Combine(startMenu, "Kanaf POS.lnk"), posExe, installDir, icoPath + ",0", "Kanaf Sweets & Bakers POS");
                     CreateShortcut(Path.Combine(startMenu, "Kanaf Server Hub.lnk"), srvExe, installDir, icoPath + ",0", "Kanaf 24/7 Server Hub");
                 }
                 catch { }

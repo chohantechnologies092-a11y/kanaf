@@ -343,16 +343,16 @@ export default function AdminCustomers() {
 
     switch (templateKey) {
       case 'loyalty':
-        return `Assalam-o-Alaikum ${cust.name}!\n\nThank you for dining with Kanaf. Your VIP status is *${tier}* with *${points} Kanaf Loyalty Points*.\n\nWe hope you enjoyed our royal cuisine and look forward to welcoming you back soon!\n\n*Kanaf* - Luxury Dining & Banquet`;
+        return `Assalam-o-Alaikum ${cust.name}!\n\nThank you for visiting Kanaf Sweets & Bakers. Your VIP status is *${tier}* with *${points} Kanaf Loyalty Points*.\n\nWe hope you loved our fresh sweets & bakery items and look forward to welcoming you back soon!\n\n*Kanaf Sweets & Bakers*`;
 
       case 'voucher':
-        return `Assalam-o-Alaikum ${cust.name}!\n\nAs a valued Kanaf guest, we are thrilled to offer you an exclusive *10% Royal Discount* on your next visit!\n\nUse Voucher Code: *KANAF-VIP10*\nShow this code when placing your dine-in or takeaway order. Valid this week.\n\n*Kanaf*`;
+        return `Assalam-o-Alaikum ${cust.name}!\n\nAs a valued Kanaf Sweets & Bakers guest, we are thrilled to offer you an exclusive *10% Discount* on your next visit!\n\nUse Voucher Code: *KANAF-VIP10*\nShow this code when placing your order. Valid this week.\n\n*Kanaf Sweets & Bakers*`;
 
       case 'feedback':
-        return `Assalam-o-Alaikum ${cust.name}!\n\nWe value your opinion! Please take a quick moment to rate each dish from your recent visit:\n${feedbackUrl}\n\nGiving feedback automatically credits *+50 Loyalty Points* to your account!\n\n*Kanaf*`;
+        return `Assalam-o-Alaikum ${cust.name}!\n\nWe value your opinion! Please take a quick moment to rate your recent order:\n${feedbackUrl}\n\nGiving feedback automatically credits *+50 Loyalty Points* to your account!\n\n*Kanaf Sweets & Bakers*`;
 
       case 'missyou':
-        return `Assalam-o-Alaikum ${cust.name}!\n\nWe haven't seen you at Kanaf recently and miss serving you! Your favorite dishes are waiting for you.\n\nVisit us this weekend and enjoy a complimentary dessert on bills over Rs. 3,000.\n\n*Kanaf* - Food Street, Lahore`;
+        return `Assalam-o-Alaikum ${cust.name}!\n\nWe haven't seen you at Kanaf Sweets & Bakers recently and miss serving you! Your favorite sweets & bakery items are waiting for you.\n\nVisit us this weekend and enjoy a special treat!\n\n*Kanaf Sweets & Bakers*`;
 
       case 'custom':
       default:

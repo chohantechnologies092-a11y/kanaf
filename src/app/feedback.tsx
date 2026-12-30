@@ -185,7 +185,7 @@ export default function CustomerFeedbackScreen() {
   };
 
   const handleShareVoucher = () => {
-    const text = `Kanaf 10% Royal Reward Voucher: ${voucherCode}\nThank you for dining with us! Present this code for 10% off your next meal.`;
+    const text = `Kanaf Sweets & Bakers 10% Reward Voucher: ${voucherCode}\nThank you for visiting us! Present this code for 10% off your next order.`;
     if (Platform.OS === 'web') {
       const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
       Linking.openURL(url);
@@ -245,7 +245,7 @@ export default function CustomerFeedbackScreen() {
         <View style={styles.topBanner}>
           <SultanLogo size="md" variant="bare" width={70} height={64} style={{ alignSelf: 'center' }} />
           <Text style={styles.bannerTitle}>KANAF</Text>
-          <Text style={styles.bannerSubtitle}>ROYAL DINING EXPERIENCE & TASTE REVIEW</Text>
+          <Text style={styles.bannerSubtitle}>KANAF SWEETS &amp; BAKERS • TASTE REVIEW</Text>
         </View>
 
         <ScrollView

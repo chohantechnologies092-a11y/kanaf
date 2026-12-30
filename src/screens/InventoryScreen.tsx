@@ -1531,7 +1531,7 @@ Current Stock: ${item.stock} ${item.unit} (LOW STOCK ALERT)
 Required Quantity: *${shortageQty} ${item.unit}*
 Estimated Price: ${item.costPerUnit ? money(item.costPerUnit) : 'As agreed'} / ${item.unit}
 
-Delivery Address: Kanaf Cafe & Bakers, Main Commercial Area
+Delivery Address: Kanaf Sweets & Bakers, Main Commercial Area
 Please confirm delivery schedule and send invoice copy. Shukriya!`;
 
     const encoded = encodeURIComponent(message);

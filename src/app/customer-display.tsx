@@ -290,7 +290,7 @@ export default function CustomerDisplayScreen() {
               <Ionicons name="checkmark-done" size={60} color="#10B981" />
             </View>
 
-            <Text style={styles.celebrationEnglish}>THANK YOU FOR DINING WITH US!</Text>
+            <Text style={styles.celebrationEnglish}>THANK YOU FOR VISITING KANAF SWEETS &amp; BAKERS!</Text>
             <Text style={styles.celebrationSubtitle}>
               Your bill has been settled successfully. Have a royal meal!
             </Text>
@@ -659,7 +659,7 @@ export default function CustomerDisplayScreen() {
                       fill="url(#sultanGoldGrad)"
                     >
                       <textPath href="#sultanCirclePath" startOffset="0%">
-                        ★ KANAF ★ JAHAN HAR MEHMAN HAI KANAF ★ KANAF ★ JAHAN HAR MEHMAN HAI KANAF ★
+                        ★ KANAF SWEETS &amp; BAKERS ★ FRESH SWEETS, CAKES &amp; BAKERY ★ KANAF SWEETS &amp; BAKERS ★
                       </textPath>
                     </text>
                   </g>
@@ -753,7 +753,7 @@ export default function CustomerDisplayScreen() {
                 },
               ]}
             >
-              JAHAN HAR MEHMAN HAI KANAF
+              KANAF SWEETS &amp; BAKERS
             </Text>
 
             {/* Brand Sub-title */}
@@ -798,7 +798,7 @@ export default function CustomerDisplayScreen() {
                   },
                 ]}
               >
-                ROYAL DINING &amp; BBQ
+                FRESH SWEETS &amp; BAKERY
               </Text>
               <View
                 style={[

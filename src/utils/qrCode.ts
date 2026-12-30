@@ -329,7 +329,7 @@ export function printTableStandeeHtml(
         <div class="inner-border"></div>
         <div>
           <div class="header-title">KANAF</div>
-          <div class="header-urdu">ROYAL FINE DINING &amp; DIGITAL MENU</div>
+          <div class="header-urdu">KANAF SWEETS &amp; BAKERS • DIGITAL MENU</div>
           <div class="table-badge-wrap">
             <div class="table-badge-title">${table.name}</div>
           </div>
@@ -399,7 +399,7 @@ export function buildTablesStandeesHtml(
           <div class="inner-border"></div>
           <div>
             <div class="header-title">KANAF</div>
-            <div class="header-urdu">ROYAL FINE DINING &amp; DIGITAL MENU</div>
+            <div class="header-urdu">KANAF SWEETS &amp; BAKERS • DIGITAL MENU</div>
             <div class="table-badge-wrap">
               <div class="table-badge-title">${table.name}</div>
             </div>

@@ -1013,9 +1013,9 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
     let text = '';
     text += '================================\n';
     text += '       KANAF        \n';
-    text += '   Luxury Dining & Culinary Art \n';
-    text += '     Food Street, Lahore, PK    \n';
-    text += '       Phone: 0300-1234567      \n';
+    text += '     Kanaf Sweets & Bakers      \n';
+    if (systemSettings.address) text += `  ${systemSettings.address}\n`;
+    if (systemSettings.phone) text += `       Phone: ${systemSettings.phone}\n`;
     text += '================================\n';
     text += `Invoice #: ${inv.dailyInvoiceNumber || inv.id}\n`;
     text += `Date: ${formatDateTime(inv.timeSettled || inv.timePlaced)}\n`;
@@ -1076,7 +1076,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
       });
     }
     text += '--------------------------------\n';
-    text += ' Thank you for dining at Kanaf!\n';
+    text += ' Thank you for visiting Kanaf Sweets & Bakers!\n';
     text += '   Please visit us again soon!  \n';
     text += '================================\n';
     return text;
@@ -3890,7 +3890,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
                           <Text style={{ fontSize: 14, fontWeight: '700', color: '#000', textAlign: 'center', marginVertical: 2 }}>
                                 
                           </Text>
-                          <Text style={styles.thermalBrandSub}>{systemSettings.tagline || 'LUXURY DINING & BANQUET'}</Text>
+                          <Text style={styles.thermalBrandSub}>{systemSettings.tagline || 'Kanaf Sweets & Bakers'}</Text>
                           {Boolean(systemSettings.address) && <Text style={styles.thermalContactText}>{systemSettings.address}</Text>}
                           {(Boolean(systemSettings.phone) || (Boolean(systemSettings.ntnOrTaxId) && systemSettings.ntnOrTaxId !== '8943120-4')) && (
                             <Text style={styles.thermalContactText}>
@@ -4036,7 +4036,7 @@ export default function InvoicesScreen({ userRole, targetRoleOverride, backRoute
                         ))}
 
                         <View style={styles.thermalFooter}>
-                          <Text style={[styles.thermalFooterText, isSmallMobile && { fontSize: 10 }]}>{systemSettings.footerMessage || 'Thank you for dining with Kanaf!'}</Text>
+                          <Text style={[styles.thermalFooterText, isSmallMobile && { fontSize: 10 }]}>{systemSettings.footerMessage || 'Thank you for visiting Kanaf Sweets & Bakers!'}</Text>
                           <Text style={[styles.thermalFooterSub, isSmallMobile && { fontSize: 8 }]}>We look forward to serving you again.</Text>
                           <Text style={[styles.thermalFooterSub, { fontWeight: '700' }, isSmallMobile && { fontSize: 8 }]}>Powered & Designed by Nizaam Digital Solution</Text>
                         </View>

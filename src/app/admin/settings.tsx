@@ -1985,7 +1985,7 @@ export default function AdminSettingsScreen() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sultan_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `kanaf_backup_${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2651,7 +2651,7 @@ export default function AdminSettingsScreen() {
                   style={styles.input}
                   value={draft.tagline}
                   onChangeText={(t) => updateDraft({ tagline: t })}
-                  placeholder="Kitchen, Coffee Bar & Fryer Bar"
+                  placeholder="Kanaf Sweets & Bakers"
                 />
               </View>
             </View>
@@ -2683,7 +2683,7 @@ export default function AdminSettingsScreen() {
                 style={styles.input}
                 value={draft.address}
                 onChangeText={(t) => updateDraft({ address: t })}
-                placeholder="Food Street, Culinary District, Lahore"
+                placeholder="Main Commercial Area, Lahore"
               />
             </View>
 
@@ -2693,7 +2693,7 @@ export default function AdminSettingsScreen() {
                 style={styles.input}
                 value={draft.footerMessage}
                 onChangeText={(t) => updateDraft({ footerMessage: t })}
-                placeholder="Thank you for dining with Kanaf!"
+                placeholder="Thank you for visiting Kanaf Sweets & Bakers!"
               />
             </View>
 
@@ -2769,7 +2769,7 @@ export default function AdminSettingsScreen() {
                   style={styles.input}
                   value={draft.websiteEmail}
                   onChangeText={(t) => updateDraft({ websiteEmail: t })}
-                  placeholder="info@sultanrestaurant.com.pk"
+                  placeholder="info@kanaf.com.pk"
                   autoCapitalize="none"
                   keyboardType="email-address"
                 />

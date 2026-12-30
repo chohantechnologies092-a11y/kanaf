@@ -72,7 +72,7 @@ export default function SalaryVoucherModal({
                   <Ionicons name="ribbon" size={24} color="#E8CFAF" />
                 </View>
                 <Text style={styles.restaurantName}>KANAF</Text>
-                <Text style={styles.restaurantSub}>LUXURY DINING & BANQUET HALL</Text>
+                <Text style={styles.restaurantSub}>KANAF SWEETS &amp; BAKERS</Text>
                 <Text style={styles.urduTitle}>  </Text>
                 <View style={styles.goldLine} />
               </View>
