@@ -70,7 +70,7 @@ export default function StationPrinterModal({
   const isJuice = isCoffee;
   const accent = isCoffee ? '#FF9500' : isFryer ? '#E53935' : '#E8CFAF';
   const title = isCoffee
-    ? 'Bar LAN Printer Setup (192.168.10.135)'
+    ? 'Bar LAN Printer Setup (192.168.10.31)'
     : isFryer
       ? 'Burger LAN Printer Setup (192.168.10.133)'
       : 'Pizza LAN Printer Setup (192.168.10.134)';
@@ -87,7 +87,7 @@ export default function StationPrinterModal({
 
   const [mode, setMode] = useState<PrinterMode>('network');
   const [printerName, setPrinterName] = useState<string>(isCoffee ? 'Bar-LAN' : isFryer ? 'Burger-LAN' : 'Pizza-LAN');
-  const [host, setHost] = useState<string>(isCoffee ? '192.168.10.135' : isFryer ? '192.168.10.133' : '192.168.10.134');
+  const [host, setHost] = useState<string>(isCoffee ? '192.168.10.31' : isFryer ? '192.168.10.133' : '192.168.10.134');
   const [port, setPort] = useState<string>('9100');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
 

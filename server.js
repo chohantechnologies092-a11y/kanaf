@@ -2336,7 +2336,7 @@ const INITIAL_STATE = {
     kitchenPrinterPort: 9100,
     coffeePrinterMode: 'network',
     coffeePrinterName: 'Bar-LAN',
-    coffeePrinterHost: '192.168.10.135',
+    coffeePrinterHost: '192.168.10.31',
     coffeePrinterPort: 9100,
     fryerPrinterMode: 'network',
     fryerPrinterName: 'Burger-LAN',
@@ -2344,7 +2344,7 @@ const INITIAL_STATE = {
     fryerPrinterPort: 9100,
     juicePrinterMode: 'network',
     juicePrinterName: 'Bar-LAN',
-    juicePrinterHost: '192.168.10.135',
+    juicePrinterHost: '192.168.10.31',
     juicePrinterPort: 9100,
     updatedAt: 0,
   },
@@ -3392,11 +3392,21 @@ if (serverState.systemSettings && typeof serverState.systemSettings === 'object'
   if (brandFixed) {
     serverState.systemSettings.updatedAt = Date.now();
   }
-  // Ensure 4-printer routing defaults are intact on boot (uses kanaf-pos-config.json if present)
+  // Ensure 4-printer routing defaults are intact on boot & auto-migrate old Bar IP (.135 -> .31)
   try {
     const cfgFile = path.join(__dirname, 'kanaf-pos-config.json');
-    const fileP = fs.existsSync(cfgFile) ? (JSON.parse(fs.readFileSync(cfgFile, 'utf8')).printers || {}) : {};
+    let fullCfg = null;
+    if (fs.existsSync(cfgFile)) {
+      try { fullCfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch (_) { }
+    }
+    if (fullCfg && fullCfg.printers && fullCfg.printers.bar && fullCfg.printers.bar.host === '192.168.10.135') {
+      fullCfg.printers.bar.host = '192.168.10.31';
+      try { fs.writeFileSync(cfgFile, JSON.stringify(fullCfg, null, 2), 'utf8'); } catch (_) { }
+      console.log('[Kanaf Hub] Auto-migrated kanaf-pos-config.json Bar Printer IP: 192.168.10.135 -> 192.168.10.31');
+    }
+    const fileP = (fullCfg && fullCfg.printers) || {};
     const sys = serverState.systemSettings;
+    let printerIpMigrated = false;
     if (!sys.posPrinterMode) sys.posPrinterMode = fileP.pos?.mode || 'windows';
     if (!sys.posPrinterName) sys.posPrinterName = fileP.pos?.printerName || 'POS-80';
     if (!sys.kitchenPrinterMode || sys.kitchenPrinterMode === 'agent') sys.kitchenPrinterMode = fileP.pizza?.mode || 'network';
@@ -3406,13 +3416,23 @@ if (serverState.systemSettings && typeof serverState.systemSettings === 'object'
     if (!sys.fryerPrinterHost) sys.fryerPrinterHost = fileP.burger?.host || '192.168.10.133';
     if (!sys.fryerPrinterPort) sys.fryerPrinterPort = Number(fileP.burger?.port) || 9100;
     if (!sys.coffeePrinterMode || sys.coffeePrinterMode === 'agent') sys.coffeePrinterMode = fileP.bar?.mode || 'network';
-    if (!sys.coffeePrinterHost) sys.coffeePrinterHost = fileP.bar?.host || '192.168.10.135';
+    if (!sys.coffeePrinterHost || sys.coffeePrinterHost === '192.168.10.135') {
+      sys.coffeePrinterHost = (fileP.bar?.host && fileP.bar.host !== '192.168.10.135') ? fileP.bar.host : '192.168.10.31';
+      printerIpMigrated = true;
+    }
     if (!sys.coffeePrinterPort) sys.coffeePrinterPort = Number(fileP.bar?.port) || 9100;
     if (!sys.juicePrinterMode || sys.juicePrinterMode === 'agent') sys.juicePrinterMode = sys.coffeePrinterMode;
-    if (!sys.juicePrinterHost) sys.juicePrinterHost = sys.coffeePrinterHost;
+    if (!sys.juicePrinterHost || sys.juicePrinterHost === '192.168.10.135') {
+      sys.juicePrinterHost = sys.coffeePrinterHost;
+      printerIpMigrated = true;
+    }
     if (!sys.juicePrinterPort) sys.juicePrinterPort = sys.coffeePrinterPort;
+    if (printerIpMigrated) {
+      sys.updatedAt = Date.now();
+      try { fs.writeFileSync(DATA_FILE, JSON.stringify(serverState, null, 2)); } catch (_) { }
+    }
     console.log(
-      `[Kanaf 4-Printer Router v116] ` +
+      `[Kanaf 4-Printer Router v117] ` +
       `Billing=${sys.posPrinterMode}:${sys.posPrinterName} | ` +
       `Pizza=${sys.kitchenPrinterMode}:${sys.kitchenPrinterHost}:${sys.kitchenPrinterPort} | ` +
       `Burger=${sys.fryerPrinterMode}:${sys.fryerPrinterHost}:${sys.fryerPrinterPort} | ` +
@@ -3513,7 +3533,7 @@ function getStationPrinterConfig(station) {
       label: 'Bar Printer',
       mode: s.coffeePrinterMode || s.juicePrinterMode || fp.mode || 'network',
       printerName: s.coffeePrinterName || s.juicePrinterName || fp.printerName || 'Bar-LAN',
-      host: s.coffeePrinterHost || s.juicePrinterHost || fp.host || '192.168.10.135',
+      host: s.coffeePrinterHost || s.juicePrinterHost || fp.host || '192.168.10.31',
       port: Number(s.coffeePrinterPort || s.juicePrinterPort || fp.port) || 9100,
     };
   }
@@ -5445,7 +5465,7 @@ function readRequestBody(req) {
 // =========================================================================
 // READ-ONLY SERVER HEALTH TELEMETRY (Zero state mutation, ~0.1ms snapshot)
 // =========================================================================
-const SERVER_WEB_VERSION = 116;
+const SERVER_WEB_VERSION = 117;
 const MAX_HEALTH_HISTORY = 180; // 6 minutes @ 2s intervals (~15 KB RAM)
 const serverHealthMetrics = {
   startedAt: Date.now(),
@@ -16092,20 +16112,19 @@ initKanafCloudBridge();
 // dist/, server.js, printerHelper.js while NEVER touching kanaf-data.json or printer IPs!
 // ==============================================================
 function initAutomaticBackgroundOta() {
-  // Disabled by default so client PC NEVER restarts unexpectedly in the background.
-  // Can be opted-in later via "autoOtaUpdate": true in kanaf-pos-config.json if desired.
-  let autoOtaEnabled = false;
+  // Automatically checks GitHub main / kanaf.com.pk for new OTA updates unless explicitly disabled.
+  let autoOtaEnabled = true;
   let customManifestUrl = '';
   try {
     const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
     if (fs.existsSync(cfgPath)) {
       const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-      if (cfg.autoOtaUpdate === true) autoOtaEnabled = true;
+      if (cfg.autoOtaUpdate === false) autoOtaEnabled = false;
       if (cfg.updateManifestUrl) customManifestUrl = String(cfg.updateManifestUrl);
     }
   } catch (_) { }
   if (!autoOtaEnabled) {
-    console.log('[Kanaf Hub] Automatic background OTA updates are OFF (standalone EXE mode).');
+    console.log('[Kanaf Hub] Automatic background OTA updates are OFF in kanaf-pos-config.json.');
     return;
   }
 

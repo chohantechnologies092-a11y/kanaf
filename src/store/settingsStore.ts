@@ -218,7 +218,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   // 1) Billing/POS Printer (Direct USB POS-80 on Main Laptop)
   // 2) Pizza Printer ('main')  -> LAN 192.168.10.134:9100
   // 3) Burger Printer ('fryer') -> LAN 192.168.10.133:9100
-  // 4) Bar Printer ('coffee')   -> LAN 192.168.10.135:9100
+  // 4) Bar Printer ('coffee')   -> LAN 192.168.10.31:9100
   posPrinterMode: 'windows',
   posPrinterName: 'POS-80',
   posPrinterHost: '',
@@ -229,7 +229,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   kitchenPrinterPort: 9100,
   coffeePrinterMode: 'network',
   coffeePrinterName: 'Bar-LAN',
-  coffeePrinterHost: '192.168.10.135',
+  coffeePrinterHost: '192.168.10.31',
   coffeePrinterPort: 9100,
   fryerPrinterMode: 'network',
   fryerPrinterName: 'Burger-LAN',
@@ -237,7 +237,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   fryerPrinterPort: 9100,
   juicePrinterMode: 'network',
   juicePrinterName: 'Bar-LAN',
-  juicePrinterHost: '192.168.10.135',
+  juicePrinterHost: '192.168.10.31',
   juicePrinterPort: 9100,
 
   // Group 4 — Sales, CRM, Promotions & Returns
@@ -355,6 +355,12 @@ export const useSettingsStore = create<SettingsState>()(
           if (!oldFooter || oldFooter.includes('dining with kanaf') || oldFooter.includes('har mehman')) {
             mergedSettings.footerMessage = 'Thank you for visiting Kanaf Sweets & Bakers!';
           }
+          if (mergedSettings.coffeePrinterHost === '192.168.10.135') {
+            mergedSettings.coffeePrinterHost = '192.168.10.31';
+          }
+          if (mergedSettings.juicePrinterHost === '192.168.10.135') {
+            mergedSettings.juicePrinterHost = '192.168.10.31';
+          }
           return { settings: mergedSettings };
         });
       },
@@ -377,6 +383,12 @@ export const useSettingsStore = create<SettingsState>()(
         const ft = String(state.settings.footerMessage || '').trim().toLowerCase();
         if (!ft || ft.includes('dining with kanaf') || ft.includes('har mehman')) {
           state.settings.footerMessage = 'Thank you for visiting Kanaf Sweets & Bakers!';
+        }
+        if (state.settings.coffeePrinterHost === '192.168.10.135') {
+          state.settings.coffeePrinterHost = '192.168.10.31';
+        }
+        if (state.settings.juicePrinterHost === '192.168.10.135') {
+          state.settings.juicePrinterHost = '192.168.10.31';
         }
       },
     }

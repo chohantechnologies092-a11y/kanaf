@@ -75,7 +75,7 @@ namespace KanafPOSSetup
             pnlHeader.Controls.Add(lblTitle);
 
             Label lblSub = new Label();
-            lblSub.Text = "Billing (USB POS-80)  •  Pizza (.134)  •  Burger (.133)  •  Bar (.135)  •  Port 5055";
+            lblSub.Text = "Billing (USB POS-80)  •  Pizza (.134)  •  Burger (.133)  •  Bar (.31)  •  Port 5055";
             lblSub.Font = new Font("Segoe UI", 8.8F, FontStyle.Regular);
             lblSub.ForeColor = Color.FromArgb(230, 215, 200);
             lblSub.Location = new Point(24, 74);

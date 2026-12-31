@@ -280,7 +280,7 @@ export async function printKdsTestSlip(station: KdsStation): Promise<KdsTestPrin
         : 'Chicken Fajita Pizza (Pizza Test)';
   const testTableName =
     normStation === 'coffee'
-      ? 'BAR PRINTER TEST (192.168.10.135)'
+      ? 'BAR PRINTER TEST (192.168.10.31)'
       : normStation === 'fryer'
         ? 'BURGER PRINTER TEST (192.168.10.133)'
         : 'PIZZA PRINTER TEST (192.168.10.134)';

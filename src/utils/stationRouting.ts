@@ -6,7 +6,7 @@ export const STATION_PRINTER_META: Record<
 > = {
   main: { label: 'Pizza Printer', shortLabel: 'Pizza', ip: '192.168.10.134', port: 9100, color: '#B91C1C', bg: '#FEE2E2' },
   fryer: { label: 'Burger Printer', shortLabel: 'Burger', ip: '192.168.10.133', port: 9100, color: '#B45309', bg: '#FEF3C7' },
-  coffee: { label: 'Bar Printer', shortLabel: 'Bar', ip: '192.168.10.135', port: 9100, color: '#0369A1', bg: '#E0F2FE' },
+  coffee: { label: 'Bar Printer', shortLabel: 'Bar', ip: '192.168.10.31', port: 9100, color: '#0369A1', bg: '#E0F2FE' },
   none: { label: 'No KOT (Front Desk)', shortLabel: 'No KOT', ip: 'Front Desk Only', port: 0, color: '#475569', bg: '#F1F5F9' },
 };
 
@@ -25,7 +25,7 @@ export const NO_KOT_CATEGORIES = new Set<string>([
 
 /**
  * Canonical Bar / Beverage categories for Kanaf.
- * Routes strictly to the Bar LAN Thermal Printer (192.168.10.135:9100).
+ * Routes strictly to the Bar LAN Thermal Printer (192.168.10.31:9100).
  */
 export const COFFEE_BAR_CATEGORIES = new Set<string>([
   'bar',

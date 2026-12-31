@@ -55,7 +55,7 @@ export default function MenuManagement() {
       return { key: 'none' as const, label: 'No KOT', ip: 'Desk Only', icon: 'storefront-outline' as const, color: '#475569', bg: '#F1F5F9', border: '#CBD5E1' };
     }
     if (s === 'coffee' || s === 'bar' || s === 'juice') {
-      return { key: 'coffee' as const, label: 'Bar', ip: '.135', icon: 'cafe-outline' as const, color: '#0369A1', bg: '#E0F2FE', border: '#7DD3FC' };
+      return { key: 'coffee' as const, label: 'Bar', ip: '.31', icon: 'cafe-outline' as const, color: '#0369A1', bg: '#E0F2FE', border: '#7DD3FC' };
     }
     if (s === 'fryer' || s === 'burger') {
       return { key: 'fryer' as const, label: 'Burger', ip: '.133', icon: 'fast-food-outline' as const, color: '#B45309', bg: '#FEF3C7', border: '#FCD34D' };
@@ -2731,7 +2731,7 @@ export default function MenuManagement() {
                     >
                       <Ionicons name="cafe-outline" size={16} color={itemStation === 'coffee' || itemStation === 'juice' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
                       <Text style={[styles.stationSelectText, (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectTextActive]}>
-                        Bar (192.168.10.135)
+                        Bar (192.168.10.31)
                       </Text>
                     </TouchableOpacity>
 

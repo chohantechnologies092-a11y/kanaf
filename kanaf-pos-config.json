@@ -12,6 +12,6 @@
     "pos": { "mode": "windows", "printerName": "POS-80", "description": "Main Laptop Direct USB Billing Printer" },
     "pizza": { "mode": "network", "host": "192.168.10.134", "port": 9100, "station": "main", "description": "Pizza Station LAN Thermal Printer" },
     "burger": { "mode": "network", "host": "192.168.10.133", "port": 9100, "station": "fryer", "description": "Burger Station LAN Thermal Printer" },
-    "bar": { "mode": "network", "host": "192.168.10.135", "port": 9100, "station": "coffee", "description": "Bar Station LAN Thermal Printer" }
+    "bar": { "mode": "network", "host": "192.168.10.31", "port": 9100, "station": "coffee", "description": "Bar Station LAN Thermal Printer" }
   }
 }

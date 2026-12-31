@@ -203,7 +203,7 @@ namespace KanafPOSServer
             };
 
             lblPrintersStatus = new Label();
-            lblPrintersStatus.Text = "Printers: Billing (USB POS-80)  •  Pizza (.134)  •  Burger (.133)  •  Bar (.135)";
+            lblPrintersStatus.Text = "Printers: Billing (USB POS-80)  •  Pizza (.134)  •  Burger (.133)  •  Bar (.31)";
             lblPrintersStatus.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
             lblPrintersStatus.ForeColor = Color.FromArgb(232, 207, 175);
             lblPrintersStatus.Location = new Point(12, 16);
@@ -417,7 +417,7 @@ namespace KanafPOSServer
                         string pizza = json.Contains("\"pizza\"") && Regex.IsMatch(json, "\"pizza\"[^}]*\"online\"\\s*:\\s*true") ? "ONLINE" : "OFFLINE";
                         string burger = json.Contains("\"burger\"") && Regex.IsMatch(json, "\"burger\"[^}]*\"online\"\\s*:\\s*true") ? "ONLINE" : "OFFLINE";
                         string bar = json.Contains("\"bar\"") && Regex.IsMatch(json, "\"bar\"[^}]*\"online\"\\s*:\\s*true") ? "ONLINE" : "OFFLINE";
-                        string summary = string.Format("Billing: USB POS-80  |  Pizza (.134): {0}  |  Burger (.133): {1}  |  Bar (.135): {2}", pizza, burger, bar);
+                        string summary = string.Format("Billing: USB POS-80  |  Pizza (.134): {0}  |  Burger (.133): {1}  |  Bar (.31): {2}", pizza, burger, bar);
                         LogMessage("[Printer Health] " + summary);
                         if (this.IsHandleCreated && !this.IsDisposed)
                         {
@@ -436,7 +436,7 @@ namespace KanafPOSServer
         {
             btnTestPrinters.Enabled = false;
             btnTestPrinters.Text = "Testing...";
-            LogMessage("[Printer Test] Sending live test slips to Pizza (.134), Burger (.133), Bar (.135), and Billing (POS-80)...");
+            LogMessage("[Printer Test] Sending live test slips to Pizza (.134), Burger (.133), Bar (.31), and Billing (POS-80)...");
 
             ThreadPool.QueueUserWorkItem(_ => {
                 try
@@ -461,7 +461,7 @@ namespace KanafPOSServer
                             "Billing (USB POS-80) : " + fmt("pos") + Environment.NewLine +
                             "Pizza (192.168.10.134): " + fmt("pizza") + Environment.NewLine +
                             "Burger (192.168.10.133): " + fmt("burger") + Environment.NewLine +
-                            "Bar (192.168.10.135)   : " + fmt("bar");
+                            "Bar (192.168.10.31)    : " + fmt("bar");
 
                         LogMessage("[Printer Test Result]" + Environment.NewLine + report);
                         this.BeginInvoke(new Action(() => {
