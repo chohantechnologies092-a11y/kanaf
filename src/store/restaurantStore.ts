@@ -80,7 +80,7 @@ export type OrderItem = {
   qty: number;
   notes?: string;
   completed: boolean;
-  station?: 'main' | 'coffee' | 'fryer' | 'juice';
+  station?: 'main' | 'coffee' | 'fryer' | 'none' | 'juice';
   prepTimeMin?: number;
   itemStatus?: 'pending' | 'cooking' | 'ready' | 'served';
   readyAt?: number;
@@ -197,7 +197,7 @@ export type CancelledOrderItem = {
   qty: number;
   price: number;
   lineTotal: number;
-  station?: 'main' | 'coffee' | 'fryer' | 'juice';
+  station?: 'main' | 'coffee' | 'fryer' | 'none' | 'juice';
   notes?: string;
   itemStatus?: string;
 };
@@ -393,7 +393,7 @@ export type MenuItem = {
   category: string;
   region?: string;
   variants?: MenuVariant[];
-  station?: 'main' | 'coffee' | 'fryer' | 'juice';
+  station?: 'main' | 'coffee' | 'fryer' | 'none' | 'juice';
   /** Separates Juice Bar prepared drinks (e.g. Mint Margarita) from Floor Chiller cold drinks & Extras Store */
   beverageHandling?: MenuItemBeverageHandling;
   prepTimeMin?: number; // Cooking / preparation time in minutes
@@ -730,6 +730,7 @@ type RestaurantState = {
   menuItems: MenuItem[];
   hasClearedLegacyDummyMenu?: boolean;
   dummyPurgeVersion?: number;
+  menuCatalogVersion?: number;
   staffSeedVersion?: number;
   categories: string[];
   regions: string[];
@@ -1500,6 +1501,7 @@ export const useRestaurantStore = create<RestaurantState>()(
       tickets: [],
       pendingTakeaways: [],
       menuItems: INITIAL_MENU,
+      menuCatalogVersion: 2,
       hasClearedLegacyDummyMenu: true,
       dummyPurgeVersion: 1,
       staffSeedVersion: 2,
@@ -1829,7 +1831,7 @@ export const useRestaurantStore = create<RestaurantState>()(
           }
           const itemsTotal = orderItems.reduce((sum, i) => sum + (i.item.price * i.qty), 0);
 
-          const resolveStation = (item: MenuItem): 'main' | 'coffee' | 'fryer' | 'juice' => {
+          const resolveStation = (item: MenuItem): 'main' | 'coffee' | 'fryer' | 'juice' | 'none' => {
             return resolveMenuCatalogStation(item, state.menuItems, true);
           };
 
@@ -4958,8 +4960,9 @@ export const useRestaurantStore = create<RestaurantState>()(
 
       restoreDefaultRestaurantMenu: () => {
         set(() => ({
-          menuItems: SULTAN_DEFAULT_MENU,
-          categories: SULTAN_DEFAULT_CATEGORIES,
+          menuCatalogVersion: 2,
+          menuItems: SULTAN_DEFAULT_MENU.map(normalizeMenuItemImage),
+          categories: ['All', ...SULTAN_DEFAULT_CATEGORIES],
           regions: SULTAN_DEFAULT_REGIONS,
         }));
         notifySync();
@@ -6075,21 +6078,31 @@ export const useRestaurantStore = create<RestaurantState>()(
                 return [...localUnsynced, ...remoteList].sort((a, b) => getInvTs(b) - getInvTs(a));
               })()
             } : {}),
-            ...(remoteState.menuItems !== undefined ? {
-              menuItems: (Array.isArray(remoteState.menuItems) ? remoteState.menuItems : [])
-                .filter((m) => !isLegacyDummyDish(m))
-                .map(normalizeMenuItemImage)
-            } : {}),
-            ...(remoteState.categories ? {
-              categories: (() => {
-                const activeItems = (remoteState.menuItems !== undefined
-                  ? (Array.isArray(remoteState.menuItems) ? remoteState.menuItems : [])
-                  : (state.menuItems || [])
-                ).filter((m: any) => !isLegacyDummyDish(m));
-                const usedCats = new Set(activeItems.map((m: any) => m?.category).filter(Boolean));
-                return Array.from(new Set(['All', ...Array.from(usedCats)]));
-              })()
-            } : {}),
+            ...(remoteState.menuItems !== undefined &&
+              Number((remoteState as any).menuCatalogVersion || 0) >= Number(state.menuCatalogVersion || 2)
+              ? {
+                menuCatalogVersion: Math.max(
+                  Number(state.menuCatalogVersion || 2),
+                  Number((remoteState as any).menuCatalogVersion || 2)
+                ),
+                menuItems: (Array.isArray(remoteState.menuItems) ? remoteState.menuItems : [])
+                  .filter((m) => !isLegacyDummyDish(m))
+                  .map(normalizeMenuItemImage),
+              }
+              : {}),
+            ...(remoteState.categories &&
+              Number((remoteState as any).menuCatalogVersion || 0) >= Number(state.menuCatalogVersion || 2)
+              ? {
+                categories: (() => {
+                  const activeItems = (remoteState.menuItems !== undefined
+                    ? (Array.isArray(remoteState.menuItems) ? remoteState.menuItems : [])
+                    : (state.menuItems || [])
+                  ).filter((m: any) => !isLegacyDummyDish(m));
+                  const usedCats = new Set(activeItems.map((m: any) => m?.category).filter(Boolean));
+                  return Array.from(new Set(['All', ...Array.from(usedCats)]));
+                })(),
+              }
+              : {}),
             ...(remoteState.regions ? {
               regions: Array.from(new Set([...(state.regions || SULTAN_DEFAULT_REGIONS), ...remoteState.regions]))
             } : {}),
@@ -6640,8 +6653,16 @@ export const useRestaurantStore = create<RestaurantState>()(
             state.regions = INITIAL_REGIONS;
           }
 
-          // Guarantee real Kanaf menu items on storage rehydration
-          if (!Array.isArray(state.menuItems) || state.menuItems.length === 0) {
+          // Guarantee exact updated 140-item Kanaf menu (menuCatalogVersion = 2) with zero duplicates or stale items
+          const hasLegacyV1Menu = Array.isArray(state.menuItems) && state.menuItems.some(
+            (m: any) => typeof m?.id === 'string' && m.id.startsWith('knf-')
+          );
+          if (Number(state.menuCatalogVersion || 0) < 2 || hasLegacyV1Menu) {
+            state.menuItems = SULTAN_DEFAULT_MENU.map(normalizeMenuItemImage);
+            state.categories = ['All', ...SULTAN_DEFAULT_CATEGORIES];
+            state.regions = [...SULTAN_DEFAULT_REGIONS];
+            state.menuCatalogVersion = 2;
+          } else if (!Array.isArray(state.menuItems) || state.menuItems.length === 0) {
             state.menuItems = SULTAN_DEFAULT_MENU.map(normalizeMenuItemImage);
           } else {
             state.menuItems = state.menuItems

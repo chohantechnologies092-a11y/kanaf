@@ -218,7 +218,9 @@ export function enqueueKdsAutoPrint(
   }
 ): boolean {
   if (!ticket || !ticket.id) return false;
-  const normStation = normalizeStationKey(station);
+  const rawNorm = normalizeStationKey(station);
+  if (rawNorm === 'none') return false;
+  const normStation: 'main' | 'coffee' | 'fryer' = rawNorm;
 
   const autoEnabled = options?.enabled ?? getKdsAutoPrintEnabled(normStation);
   if (!options?.forceReprint && !autoEnabled) return false;
@@ -266,6 +268,9 @@ export function enqueueKdsAutoPrint(
 
 export async function printKdsTestSlip(station: KdsStation): Promise<KdsTestPrintResult> {
   const normStation = normalizeStationKey(station);
+  if (normStation === 'none') {
+    return { success: true, printer: 'Front Desk (No KOT)' };
+  }
   const stationLabel = getStationLabel(normStation);
   const testItemName =
     normStation === 'coffee'

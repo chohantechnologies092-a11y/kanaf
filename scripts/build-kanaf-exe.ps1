@@ -139,12 +139,23 @@ if (Test-Path "$root\public\menu-images") {
     Copy-Item "$root\public\menu-images\*" "$stageDir\public\menu-images" -Recurse -Force
 }
 
-# Also stage lightweight OTA update bundle (code + UI only, NEVER data/config or unchanged heavy menu-images!)
+# Also stage lightweight OTA update bundle (code + UI + new knf-* dish photos, NEVER data/config!)
 Copy-Item "$root\server.js" "$otaStageDir\server.js" -Force
 Copy-Item "$root\printerHelper.js" "$otaStageDir\printerHelper.js" -Force
 New-Item -ItemType Directory -Path "$otaStageDir\dist" -Force | Out-Null
 Get-ChildItem -Path "$root\dist" | Where-Object { $_.Name -ne "menu-images" } | ForEach-Object {
     Copy-Item $_.FullName -Destination (Join-Path "$otaStageDir\dist" $_.Name) -Recurse -Force
+}
+if (Test-Path "$root\public\menu-images") {
+    $newKnfImgs = Get-ChildItem -Path "$root\public\menu-images\knf-*.jpg" -ErrorAction SilentlyContinue
+    if ($newKnfImgs) {
+        New-Item -ItemType Directory -Path "$otaStageDir\dist\menu-images" -Force | Out-Null
+        New-Item -ItemType Directory -Path "$otaStageDir\public\menu-images" -Force | Out-Null
+        foreach ($img in $newKnfImgs) {
+            Copy-Item $img.FullName "$otaStageDir\dist\menu-images\$($img.Name)" -Force
+            Copy-Item $img.FullName "$otaStageDir\public\menu-images\$($img.Name)" -Force
+        }
+    }
 }
 
 Write-Host "=== [6/7] Compressing KanafPayload.zip & kanaf-ota-update.zip ==="

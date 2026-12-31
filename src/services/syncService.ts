@@ -1560,6 +1560,7 @@ function broadcastLocalState(force = false) {
         invoices: state.invoices,
         customers: state.customers,
         referenceHeads: state.referenceHeads || [],
+        menuCatalogVersion: Number((state as any).menuCatalogVersion || 2),
         menuItems: state.menuItems,
         categories: state.categories,
         regions: state.regions,

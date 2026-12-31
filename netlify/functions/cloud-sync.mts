@@ -349,7 +349,22 @@ function mergeCloudState(existing: Record<string, any> | null, incomingRaw: Reco
   }
 
   // Core POS & HR collections
-  if (Array.isArray(incoming.menuItems) && incoming.menuItems.length > 0) {
+  // Support clean menuCatalogVersion replacement so updated full menu never duplicates old items!
+  const existingMenuVer = Number(existing.menuCatalogVersion || 0);
+  const incomingMenuVer = Number(incoming.menuCatalogVersion || 0);
+  if (incomingMenuVer > existingMenuVer && Array.isArray(incoming.menuItems) && incoming.menuItems.length > 0) {
+    next.menuCatalogVersion = incomingMenuVer;
+    next.menuItems = incoming.menuItems;
+    if (Array.isArray(incoming.categories) && incoming.categories.length > 0) {
+      next.categories = incoming.categories;
+    }
+  } else if (incomingMenuVer < existingMenuVer) {
+    // Reject stale pre-upgrade menu items from old cached browsers!
+    next.menuCatalogVersion = existingMenuVer;
+    next.menuItems = existing.menuItems;
+    next.categories = existing.categories;
+  } else if (Array.isArray(incoming.menuItems) && incoming.menuItems.length > 0) {
+    next.menuCatalogVersion = Math.max(existingMenuVer, incomingMenuVer);
     next.menuItems = mergeById(existing.menuItems, incoming.menuItems, delRecSet, true);
   }
   if (Array.isArray(incoming.staff) && incoming.staff.length > 0) {

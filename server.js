@@ -2,6 +2,14 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+
+// Never let a single offline thermal printer socket or transient network blip crash the 24/7 POS Hub on Node 24+!
+process.on('unhandledRejection', (reason) => {
+  console.warn('[Kanaf Hub Guard] Handled async rejection (hub stays online):', reason && reason.message ? reason.message : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[Kanaf Hub Guard] Caught exception (hub stays online):', err && err.stack ? err.stack : err);
+});
 const zlib = require('zlib');
 const dgram = require('dgram');
 const crypto = require('crypto');
@@ -490,503 +498,976 @@ const INITIAL_STATE = {
   playlandRides: [],
   appUsers: [],
   appUserLogs: [],
+  menuCatalogVersion: 2,
   menuItems: [
     {
-      "id": "knf-piz-01",
-      "name": "Grilled Chicken Pizza",
-      "price": 650,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 650
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1250
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1850
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2200
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-tikka.jpg"
+      "id": "knf2-swt-01",
+      "name": "Almond Biscuits",
+      "price": 3000,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/knf-sweet-almond-biscuits.jpg"
     },
     {
-      "id": "knf-piz-02",
-      "name": "BBQ Pizza",
-      "price": 650,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 650
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1250
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1850
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2200
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-tikka.jpg"
+      "id": "knf2-swt-02",
+      "name": "Almond Macron",
+      "price": 2500,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/knf-sweet-macaron.jpg"
     },
     {
-      "id": "knf-piz-03",
-      "name": "Chicken Fajita",
-      "price": 650,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 650
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1250
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1850
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2200
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-sultan-special.jpg"
+      "id": "knf2-swt-03",
+      "name": "Manpasand",
+      "price": 2000,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/knf-sweet-mithai.jpg"
     },
     {
-      "id": "knf-piz-04",
-      "name": "Hawaiian Pizza",
-      "price": 650,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 650
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1250
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1850
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2200
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-cheese-lover.jpg"
+      "id": "knf2-swt-04",
+      "name": "Special Sweet",
+      "price": 1800,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/knf-sweet-mithai.jpg"
     },
     {
-      "id": "knf-piz-05",
-      "name": "Malai Pizza",
-      "price": 750,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 750
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-cheese-lover.jpg"
+      "id": "knf2-swt-05",
+      "name": "Mix Sweet",
+      "price": 1650,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/knf-sweet-mithai.jpg"
     },
     {
-      "id": "knf-piz-06",
-      "name": "Legend Ranch Pizza",
-      "price": 750,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 750
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-sultan-special.jpg"
+      "id": "knf2-swt-06",
+      "name": "Simple Sweet",
+      "price": 1380,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "1 KG",
+      "imageUri": "/menu-images/slt-des-gulab-jamun.jpg"
     },
     {
-      "id": "knf-piz-07",
-      "name": "Creamy Peri Peri Pizza",
-      "price": 750,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 750
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-train.jpg"
+      "id": "knf2-swt-07",
+      "name": "Brownie",
+      "price": 599,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "With ice cream",
+      "imageUri": "/menu-images/slt-des-hot-skillet-brownie.jpg"
     },
     {
-      "id": "knf-piz-08",
-      "name": "Kanaf Special Pizza",
-      "price": 750,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "badge": "Special",
-      "prepTimeMin": 18,
-      "variants": [
-        {
-          "name": "Small (7\")",
-          "price": 750
-        },
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-sultan-special.jpg"
+      "id": "knf2-swt-08",
+      "name": "Molten Lava",
+      "price": 599,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "With ice cream",
+      "imageUri": "/menu-images/slt-des-molten-lava.jpg"
     },
     {
-      "id": "knf-piz-09",
-      "name": "Kebab Crust",
-      "price": 1400,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 20,
-      "variants": [
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-kabab-crust.jpg"
+      "id": "knf2-swt-09",
+      "name": "Fruit Cake",
+      "price": 430,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-fruit-cake.jpg"
     },
     {
-      "id": "knf-piz-10",
-      "name": "Crown Crust",
-      "price": 1400,
-      "category": "Pizza",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 20,
-      "variants": [
-        {
-          "name": "Medium (11\")",
-          "price": 1400
-        },
-        {
-          "name": "Large (13\")",
-          "price": 1950
-        },
-        {
-          "name": "XL (16\")",
-          "price": 2450
-        }
-      ],
-      "imageUri": "/menu-images/slt-piz-crown-crust.jpg"
+      "id": "knf2-swt-10",
+      "name": "Plain Cake",
+      "price": 380,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-fruit-cake.jpg"
     },
     {
-      "id": "knf-brg-01",
-      "name": "Patty Burger",
+      "id": "knf2-swt-11",
+      "name": "Sundae",
+      "price": 380,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-sundae.jpg"
+    },
+    {
+      "id": "knf2-swt-12",
+      "name": "Pastry",
       "price": 350,
-      "category": "Burgers",
-      "region": "Kitchen",
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-pastry.jpg"
+    },
+    {
+      "id": "knf2-swt-13",
+      "name": "Filled Cookie",
+      "price": 350,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-cookie.jpg"
+    },
+    {
+      "id": "knf2-swt-14",
+      "name": "Fudge Brownie",
+      "price": 350,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-choc-brownie.jpg"
+    },
+    {
+      "id": "knf2-swt-15",
+      "name": "Dry Brownie",
+      "price": 280,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-nutella-brownie.jpg"
+    },
+    {
+      "id": "knf2-swt-16",
+      "name": "Donut Filled",
+      "price": 260,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-donut.jpg"
+    },
+    {
+      "id": "knf2-swt-17",
+      "name": "Cookies",
+      "price": 230,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-cookie.jpg"
+    },
+    {
+      "id": "knf2-swt-18",
+      "name": "Donut Simple",
+      "price": 150,
+      "category": "Sweets",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-sweet-donut.jpg"
+    },
+    {
+      "id": "knf2-cak-01",
+      "name": "Strawberry Cheese Cake",
+      "price": 1600,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-cake-strawberry-cheese.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1600
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 3000
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-02",
+      "name": "Blueberry Cheese Cake",
+      "price": 1600,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-cake-blueberry-cheese.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1600
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 3000
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-03",
+      "name": "Pista Three Milk",
+      "price": 1500,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-three-milk-cake.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1500
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2950
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-04",
+      "name": "Kunafa Pista",
+      "price": 1500,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-kunafa.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1500
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2950
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-05",
+      "name": "Lotus Cake",
+      "price": 1300,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-lotus-cheesecake.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1300
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2400
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-06",
+      "name": "Creamy Lotus Three Milk",
+      "price": 1300,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-lotus-cheesecake.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1300
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2400
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-07",
+      "name": "Lotus Crunchy Three Milk",
+      "price": 1300,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-three-milk-cake.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1300
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2400
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-08",
+      "name": "Dairy Milk Cake",
+      "price": 1200,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-cake-chocolate.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1200
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2400
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-09",
+      "name": "Nutella",
+      "price": 1200,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-nutella-brownie.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1200
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2300
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-10",
+      "name": "Red Velvet",
+      "price": 1000,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/slt-des-red-velvet.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1000
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-11",
+      "name": "Caramel",
+      "price": 1100,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-cake-caramel.jpg",
+      "variants": [
+        {
+          "name": "1 Pound (1P)",
+          "price": 1100
+        },
+        {
+          "name": "2 Pound (2P)",
+          "price": 2200
+        }
+      ]
+    },
+    {
+      "id": "knf2-cak-12",
+      "name": "Pastry (All Flavours)",
+      "price": 350,
+      "category": "Cakes",
+      "region": "Front Desk",
+      "station": "none",
+      "prepTimeMin": 2,
+      "description": "Slice / 1 Pc",
+      "imageUri": "/menu-images/knf-sweet-pastry.jpg"
+    },
+    {
+      "id": "knf2-frd-01",
+      "name": "Sesame Chicken",
+      "price": 460,
+      "category": "Fried Items",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-app-chicken-dynamite.jpg",
+      "variants": [
+        {
+          "name": "6 Pcs",
+          "price": 460
+        },
+        {
+          "name": "12 Pcs",
+          "price": 920
+        }
+      ]
+    },
+    {
+      "id": "knf2-frd-02",
+      "name": "Buffalo Wings",
+      "price": 460,
+      "category": "Fried Items",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-app-honey-chilli-wings.jpg",
+      "variants": [
+        {
+          "name": "6 Pcs",
+          "price": 460
+        },
+        {
+          "name": "12 Pcs",
+          "price": 920
+        }
+      ]
+    },
+    {
+      "id": "knf2-frd-03",
+      "name": "Mexican Wings",
+      "price": 450,
+      "category": "Fried Items",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-app-honey-chilli-wings.jpg",
+      "variants": [
+        {
+          "name": "6 Pcs",
+          "price": 450
+        },
+        {
+          "name": "12 Pcs",
+          "price": 900
+        }
+      ]
+    },
+    {
+      "id": "knf2-frd-04",
+      "name": "Chicken Wings",
+      "price": 400,
+      "category": "Fried Items",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-app-honey-chilli-wings.jpg",
+      "variants": [
+        {
+          "name": "6 Pcs",
+          "price": 400
+        },
+        {
+          "name": "12 Pcs",
+          "price": 800
+        }
+      ]
+    },
+    {
+      "id": "knf2-brs-01",
+      "name": "Arabian Injected Broast",
+      "price": 750,
+      "category": "Arabian Injected Broast",
+      "region": "Pizza",
       "station": "main",
+      "prepTimeMin": 18,
+      "description": "Served with bun, dip & fries",
+      "imageUri": "/menu-images/slt-brs-chicken-broast.jpg",
+      "variants": [
+        {
+          "name": "Qtr (2 Pcs)",
+          "price": 750
+        },
+        {
+          "name": "Half (4 Pcs)",
+          "price": 1400
+        },
+        {
+          "name": "Full (8 Pcs)",
+          "price": 2350
+        }
+      ]
+    },
+    {
+      "id": "knf2-brg-01",
+      "name": "Mighty Zinger Burger",
+      "price": 650,
+      "category": "Burgers",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-fst-zinger-burger.jpg"
+    },
+    {
+      "id": "knf2-brg-02",
+      "name": "Mushroom Swiss Burger",
+      "price": 550,
+      "category": "Burgers",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-fst-beef-smash.jpg"
+    },
+    {
+      "id": "knf2-brg-03",
+      "name": "Zinger with Cheese Burger",
+      "price": 450,
+      "category": "Burgers",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/slt-fst-zinger-burger.jpg"
+    },
+    {
+      "id": "knf2-brg-04",
+      "name": "Zinger Burger",
+      "price": 400,
+      "category": "Burgers",
+      "region": "Burger",
+      "station": "fryer",
       "prepTimeMin": 12,
       "imageUri": "/menu-images/slt-fst-chicken-smash.jpg"
     },
     {
-      "id": "knf-brg-02",
-      "name": "Zinger Burger",
-      "price": 400,
+      "id": "knf2-brg-05",
+      "name": "Patty Burger",
+      "price": 350,
       "category": "Burgers",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 12,
-      "imageUri": "/menu-images/slt-fst-zinger-burger.jpg"
-    },
-    {
-      "id": "knf-brg-03",
-      "name": "Zinger Burger (with cheese)",
-      "price": 450,
-      "category": "Burgers",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 12,
-      "imageUri": "/menu-images/slt-fst-zinger-burger.jpg"
-    },
-    {
-      "id": "knf-brg-04",
-      "name": "Zinger Hot Garlic",
-      "price": 500,
-      "category": "Burgers",
-      "region": "Kitchen",
-      "station": "main",
+      "region": "Burger",
+      "station": "fryer",
       "prepTimeMin": 12,
       "imageUri": "/menu-images/slt-fst-grilled-burger.jpg"
     },
     {
-      "id": "knf-brg-05",
-      "name": "Mighty Zinger Burger",
-      "price": 650,
-      "category": "Burgers",
-      "region": "Kitchen",
+      "id": "knf2-piz-01",
+      "name": "Malai Chicken Pizza",
+      "price": 750,
+      "category": "Pizza",
+      "region": "Pizza",
       "station": "main",
-      "prepTimeMin": 14,
-      "imageUri": "/menu-images/slt-fst-beef-smash.jpg"
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-cheese-lover.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 750
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
     },
     {
-      "id": "knf-pan-01",
-      "name": "Grilled Sandwich",
-      "price": 350,
-      "category": "Panini",
-      "region": "Kitchen",
+      "id": "knf2-piz-02",
+      "name": "Chicken Legend Ranch Pizza",
+      "price": 750,
+      "category": "Pizza",
+      "region": "Pizza",
       "station": "main",
-      "prepTimeMin": 12,
-      "imageUri": "/menu-images/slt-fst-club-sandwich.jpg"
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-sultan-special.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 750
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
     },
     {
-      "id": "knf-pan-02",
+      "id": "knf2-piz-03",
+      "name": "Chicken Peri Peri Pizza",
+      "price": 750,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-tikka.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 750
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-04",
+      "name": "KANAF Special Pizza",
+      "price": 750,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-sultan-special.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 750
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-05",
+      "name": "Kebab Crust Pizza",
+      "price": 1400,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-kabab-crust.jpg",
+      "variants": [
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-06",
+      "name": "Crown Crust Pizza",
+      "price": 1400,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-crown-crust.jpg",
+      "variants": [
+        {
+          "name": "Medium (11\")",
+          "price": 1400
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1950
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2450
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-07",
+      "name": "Grilled Chicken Pizza",
+      "price": 700,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-tikka.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 700
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1300
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1850
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2250
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-08",
+      "name": "BBQ Chicken Pizza",
+      "price": 700,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-tikka.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 700
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1300
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1850
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2250
+        }
+      ]
+    },
+    {
+      "id": "knf2-piz-09",
+      "name": "Chicken Fajita Pizza",
+      "price": 700,
+      "category": "Pizza",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 18,
+      "imageUri": "/menu-images/slt-piz-cheese-lover.jpg",
+      "variants": [
+        {
+          "name": "Small (7\")",
+          "price": 700
+        },
+        {
+          "name": "Medium (11\")",
+          "price": 1300
+        },
+        {
+          "name": "Large (13\")",
+          "price": 1850
+        },
+        {
+          "name": "XL (16\")",
+          "price": 2250
+        }
+      ]
+    },
+    {
+      "id": "knf2-snd-01",
+      "name": "Grilled Panini (with extra cheese)",
+      "price": 550,
+      "category": "Sandwiches",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 10,
+      "imageUri": "/menu-images/slt-fst-sultan-panini.jpg"
+    },
+    {
+      "id": "knf2-snd-02",
       "name": "Grilled Panini",
       "price": 450,
-      "category": "Panini",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 12,
+      "category": "Sandwiches",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 10,
       "imageUri": "/menu-images/slt-fst-grilled-panini.jpg"
     },
     {
-      "id": "knf-pan-03",
-      "name": "Grilled Panini (with extra cheese)",
-      "price": 550,
-      "category": "Panini",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 12,
-      "imageUri": "/menu-images/slt-fst-jalapeno-panini.jpg"
+      "id": "knf2-snd-03",
+      "name": "Grilled Sandwich",
+      "price": 450,
+      "category": "Sandwiches",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 10,
+      "imageUri": "/menu-images/slt-fst-club-sandwich.jpg"
     },
     {
-      "id": "knf-pas-01",
-      "name": "Crunchy Chicken Pasta",
-      "price": 900,
+      "id": "knf2-dip-01",
+      "name": "Ranch Dip",
+      "price": 80,
+      "category": "Dips",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-dip-sauces.jpg"
+    },
+    {
+      "id": "knf2-dip-02",
+      "name": "Peri Peri Dip",
+      "price": 80,
+      "category": "Dips",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-dip-sauces.jpg"
+    },
+    {
+      "id": "knf2-dip-03",
+      "name": "Thousand Island Dip",
+      "price": 80,
+      "category": "Dips",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-dip-sauces.jpg"
+    },
+    {
+      "id": "knf2-dip-04",
+      "name": "Garlic Mayo Dip",
+      "price": 80,
+      "category": "Dips",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 2,
+      "imageUri": "/menu-images/knf-dip-sauces.jpg"
+    },
+    {
+      "id": "knf2-pst-01",
+      "name": "Kanaf Special Pasta",
+      "price": 999,
       "category": "Pasta",
-      "region": "Kitchen",
+      "region": "Pizza",
       "station": "main",
-      "prepTimeMin": 16,
+      "prepTimeMin": 15,
       "imageUri": "/menu-images/slt-cnt-arrabbiata-pasta.jpg"
     },
     {
-      "id": "knf-pas-02",
-      "name": "Alfredo Pasta",
-      "price": 900,
-      "category": "Pasta",
-      "region": "Kitchen",
-      "station": "main",
-      "prepTimeMin": 16,
-      "imageUri": "/menu-images/slt-cnt-fettuccine-alfredo.jpg"
-    },
-    {
-      "id": "knf-pas-03",
-      "name": "Kanaf Special Pasta",
+      "id": "knf2-pst-02",
+      "name": "Crunchy Chicken Pasta",
       "price": 950,
       "category": "Pasta",
-      "region": "Kitchen",
+      "region": "Pizza",
       "station": "main",
-      "badge": "Special",
-      "prepTimeMin": 16,
+      "prepTimeMin": 15,
       "imageUri": "/menu-images/slt-cnt-fettuccine-alfredo.jpg"
     },
     {
-      "id": "knf-fry-01",
-      "name": "Crispy Chicken (with bun, fries & dip)",
-      "price": 320,
-      "category": "Fried Items",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 14,
-      "variants": [
-        {
-          "name": "1pc",
-          "price": 320
-        },
-        {
-          "name": "3pc",
-          "price": 800
-        },
-        {
-          "name": "5pc",
-          "price": 1200
-        }
-      ],
-      "imageUri": "/menu-images/slt-brs-chicken-broast.jpg"
+      "id": "knf2-pst-03",
+      "name": "Alfredo Pasta",
+      "price": 950,
+      "category": "Pasta",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 15,
+      "imageUri": "/menu-images/slt-cnt-fettuccine-alfredo.jpg"
     },
     {
-      "id": "knf-fry-02",
-      "name": "Mexican Wings (with dip)",
-      "price": 450,
-      "category": "Fried Items",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 12,
-      "variants": [
-        {
-          "name": "6pc",
-          "price": 450
-        },
-        {
-          "name": "12pc",
-          "price": 900
-        }
-      ],
-      "imageUri": "/menu-images/slt-app-honey-chilli-wings.jpg"
+      "id": "knf2-pst-04",
+      "name": "Lasagna",
+      "price": 850,
+      "category": "Pasta",
+      "region": "Pizza",
+      "station": "main",
+      "prepTimeMin": 15,
+      "imageUri": "/menu-images/knf-pasta-lasagna.jpg"
     },
     {
-      "id": "knf-fry-03",
-      "name": "Wings (with dip)",
-      "price": 400,
-      "category": "Fried Items",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 12,
-      "variants": [
-        {
-          "name": "6pc",
-          "price": 400
-        },
-        {
-          "name": "12pc",
-          "price": 800
-        }
-      ],
-      "imageUri": "/menu-images/slt-app-honey-chilli-wings.jpg"
-    },
-    {
-      "id": "knf-fry-04",
-      "name": "Chicken Nuggets",
-      "price": 380,
-      "category": "Fried Items",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 10,
-      "variants": [
-        {
-          "name": "6pc",
-          "price": 380
-        },
-        {
-          "name": "12pc",
-          "price": 650
-        }
-      ],
-      "imageUri": "/menu-images/slt-app-chicken-dynamite.jpg"
-    },
-    {
-      "id": "knf-frs-01",
-      "name": "Simple Fries",
-      "price": 200,
+      "id": "knf2-frs-01",
+      "name": "Loaded Fries",
+      "price": 750,
       "category": "Fries",
-      "region": "Fryer Bar",
+      "region": "Burger",
       "station": "fryer",
       "prepTimeMin": 8,
+      "description": "Large",
+      "imageUri": "/menu-images/slt-app-loaded-fries.jpg"
+    },
+    {
+      "id": "knf2-frs-02",
+      "name": "Garlic Mayo Fries",
+      "price": 350,
+      "category": "Fries",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 8,
+      "imageUri": "/menu-images/slt-app-loaded-fries.jpg",
       "variants": [
         {
           "name": "Regular",
-          "price": 200
+          "price": 350
         },
         {
           "name": "Large",
-          "price": 350
+          "price": 450
         }
-      ],
-      "imageUri": "/menu-images/slt-app-plain-fries.jpg"
+      ]
     },
     {
-      "id": "knf-frs-02",
+      "id": "knf2-frs-03",
       "name": "Masala Fries",
       "price": 240,
       "category": "Fries",
-      "region": "Fryer Bar",
+      "region": "Burger",
       "station": "fryer",
       "prepTimeMin": 8,
+      "imageUri": "/menu-images/slt-app-masala-fries.jpg",
       "variants": [
         {
           "name": "Regular",
@@ -996,737 +1477,804 @@ const INITIAL_STATE = {
           "name": "Large",
           "price": 380
         }
-      ],
-      "imageUri": "/menu-images/slt-app-masala-fries.jpg"
+      ]
     },
     {
-      "id": "knf-frs-03",
-      "name": "Garlic Mayo Fries",
-      "price": 350,
+      "id": "knf2-frs-04",
+      "name": "Simple Fries",
+      "price": 200,
       "category": "Fries",
-      "region": "Fryer Bar",
+      "region": "Burger",
       "station": "fryer",
       "prepTimeMin": 8,
+      "imageUri": "/menu-images/slt-app-plain-fries.jpg",
       "variants": [
         {
           "name": "Regular",
-          "price": 350
+          "price": 200
         },
         {
           "name": "Large",
-          "price": 450
+          "price": 350
         }
-      ],
-      "imageUri": "/menu-images/slt-app-loaded-fries.jpg"
+      ]
     },
     {
-      "id": "knf-frs-04",
-      "name": "Loaded Fries",
+      "id": "knf2-bit-01",
+      "name": "Peach Boba Iced Tea",
       "price": 650,
-      "category": "Fries",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 10,
-      "variants": [
-        {
-          "name": "Large",
-          "price": 650
-        }
-      ],
-      "imageUri": "/menu-images/slt-app-loaded-fries.jpg"
-    },
-    {
-      "id": "knf-dip-01",
-      "name": "Ranch",
-      "price": 60,
-      "category": "Dips",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 2,
-      "imageUri": "/menu-images/slt-sau-zeera-raita.jpg"
-    },
-    {
-      "id": "knf-dip-02",
-      "name": "Garlic Mayo",
-      "price": 60,
-      "category": "Dips",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 2,
-      "imageUri": "/menu-images/slt-sau-zeera-raita.jpg"
-    },
-    {
-      "id": "knf-dip-03",
-      "name": "Peri Peri",
-      "price": 60,
-      "category": "Dips",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 2,
-      "imageUri": "/menu-images/slt-sau-imli.jpg"
-    },
-    {
-      "id": "knf-dip-04",
-      "name": "Kanaf Special",
-      "price": 80,
-      "category": "Dips",
-      "region": "Fryer Bar",
-      "station": "fryer",
-      "prepTimeMin": 2,
-      "imageUri": "/menu-images/slt-sau-imli.jpg"
-    },
-    {
-      "id": "knf-shk-01",
-      "name": "Strawberry Ice Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "category": "Boba Iced Teas",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
     },
     {
-      "id": "knf-shk-02",
+      "id": "knf2-bit-02",
+      "name": "Strawberry Boba Iced Tea",
+      "price": 650,
+      "category": "Boba Iced Teas",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
+    },
+    {
+      "id": "knf2-bit-03",
+      "name": "Green Apple Boba Iced Tea",
+      "price": 650,
+      "category": "Boba Iced Teas",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
+    },
+    {
+      "id": "knf2-bit-04",
+      "name": "Pineapple Boba Iced Tea",
+      "price": 650,
+      "category": "Boba Iced Teas",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
+    },
+    {
+      "id": "knf2-bit-05",
+      "name": "Blueberry Boba Iced Tea",
+      "price": 650,
+      "category": "Boba Iced Teas",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
+    },
+    {
+      "id": "knf2-bit-06",
+      "name": "Lychee Boba Iced Tea",
+      "price": 650,
+      "category": "Boba Iced Teas",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
+    },
+    {
+      "id": "knf2-mbt-01",
+      "name": "Classic Boba Tea",
+      "price": 599,
+      "category": "Milk Boba Tea",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-milk-tea.jpg"
+    },
+    {
+      "id": "knf2-mbt-02",
+      "name": "Chocolate Boba Tea",
+      "price": 599,
+      "category": "Milk Boba Tea",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-milk-tea.jpg"
+    },
+    {
+      "id": "knf2-mbt-03",
+      "name": "Caramel Boba Tea",
+      "price": 599,
+      "category": "Milk Boba Tea",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-milk-tea.jpg"
+    },
+    {
+      "id": "knf2-mbt-04",
+      "name": "Hazelnut Boba Tea",
+      "price": 599,
+      "category": "Milk Boba Tea",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-milk-tea.jpg"
+    },
+    {
+      "id": "knf2-shk-01",
+      "name": "Strawberry Ice Shakes",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-strawberry.jpg"
+    },
+    {
+      "id": "knf2-shk-02",
       "name": "Oreo Shake",
       "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "category": "Shakes",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
     },
     {
-      "id": "knf-shk-03",
+      "id": "knf2-shk-03",
       "name": "Blue Berry Shake",
       "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "category": "Shakes",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-strawberry.jpg"
+    },
+    {
+      "id": "knf2-shk-04",
+      "name": "Vanilla Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-crm-shake.jpg"
+    },
+    {
+      "id": "knf2-shk-05",
+      "name": "Mocha Fudge Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
+    },
+    {
+      "id": "knf2-shk-06",
+      "name": "Chocolate Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
+    },
+    {
+      "id": "knf2-shk-07",
+      "name": "Oreo Chocolate Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
+    },
+    {
+      "id": "knf2-shk-08",
+      "name": "Fudge Brownie Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
+    },
+    {
+      "id": "knf2-shk-09",
+      "name": "Choco Vanilla Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-crm-shake.jpg"
+    },
+    {
+      "id": "knf2-shk-10",
+      "name": "Triple Berry Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-strawberry.jpg"
+    },
+    {
+      "id": "knf2-shk-11",
+      "name": "Mango Ice Cream Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-mango.jpg"
+    },
+    {
+      "id": "knf2-shk-12",
+      "name": "Pistachio Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-mango.jpg"
+    },
+    {
+      "id": "knf2-shk-13",
+      "name": "Kulfa Shake",
+      "price": 650,
+      "category": "Shakes",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-mango.jpg"
+    },
+    {
+      "id": "knf2-smt-01",
+      "name": "Raspberry Smoothie",
+      "price": 499,
+      "category": "Smoothie",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-smoothie-berry.jpg"
+    },
+    {
+      "id": "knf2-smt-02",
+      "name": "Strawberry Smoothie",
+      "price": 499,
+      "category": "Smoothie",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-smoothie-berry.jpg"
+    },
+    {
+      "id": "knf2-smt-03",
+      "name": "Blueberry Smoothie",
+      "price": 499,
+      "category": "Smoothie",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-smoothie-berry.jpg"
+    },
+    {
+      "id": "knf2-smt-04",
+      "name": "Peach Smoothie",
+      "price": 499,
+      "category": "Smoothie",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-smoothie-berry.jpg"
+    },
+    {
+      "id": "knf2-smt-05",
+      "name": "Royal Triple Smoothie",
+      "price": 499,
+      "category": "Smoothie",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-smoothie-berry.jpg"
+    },
+    {
+      "id": "knf2-mck-01",
+      "name": "Lychee Rose Fizz",
+      "price": 499,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
+    },
+    {
+      "id": "knf2-mck-02",
+      "name": "Blue Lagoon",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
     },
     {
-      "id": "knf-shk-04",
-      "name": "Vanilla Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "id": "knf2-mck-03",
+      "name": "Strawberry Cooler",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-crm-shake.jpg"
-    },
-    {
-      "id": "knf-shk-05",
-      "name": "Mocha Fudge Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-shk-06",
-      "name": "Chocolate Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-shk-07",
-      "name": "Oreo Chocolate Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-shk-08",
-      "name": "Fudge Brownie Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-shk-09",
-      "name": "Choco Vanilla Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-crm-shake.jpg"
-    },
-    {
-      "id": "knf-shk-10",
-      "name": "Triple Berry Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
+      "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
     },
     {
-      "id": "knf-shk-11",
-      "name": "Mango Ice Cream Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "id": "knf2-mck-04",
+      "name": "Pina Colada",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-crm-shake.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-pina-colada.jpg"
     },
     {
-      "id": "knf-shk-12",
-      "name": "Pistachio Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "id": "knf2-mck-05",
+      "name": "Blueberry Blast",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-crm-shake.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
     },
     {
-      "id": "knf-shk-13",
-      "name": "Kulfa Shake",
-      "price": 650,
-      "category": "Ice Cream Shakes",
-      "region": "Coffee Bar",
+      "id": "knf2-mck-06",
+      "name": "Peach Iced Tea",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-crm-shake.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-boba-fruit-tea.jpg"
     },
     {
-      "id": "knf-mck-01",
+      "id": "knf2-mck-07",
+      "name": "Berry Trinity Cooler",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
+    },
+    {
+      "id": "knf2-mck-08",
+      "name": "Kiwi Shooter",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-guava-mint.jpg"
+    },
+    {
+      "id": "knf2-mck-09",
+      "name": "Jack Rose",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-margarita.jpg"
+    },
+    {
+      "id": "knf2-mck-10",
+      "name": "Peach Kiwi Shooter",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-guava-mint.jpg"
+    },
+    {
+      "id": "knf2-mck-11",
+      "name": "Strawberry Rose Fizz",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
+    },
+    {
+      "id": "knf2-mck-12",
+      "name": "Raspberry Kiwi Spark",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
+    },
+    {
+      "id": "knf2-mck-13",
+      "name": "Blueberry Mint Smash",
+      "price": 450,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
+    },
+    {
+      "id": "knf2-mck-14",
+      "name": "Strawberry Margarita",
+      "price": 399,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-strawberry-margarita.jpg"
+    },
+    {
+      "id": "knf2-mck-15",
+      "name": "Peach Margarita",
+      "price": 399,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-fresh-lime.jpg"
+    },
+    {
+      "id": "knf2-mck-16",
+      "name": "Blueberry Margarita",
+      "price": 399,
+      "category": "Mocktails",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
+    },
+    {
+      "id": "knf2-mck-17",
       "name": "Mint Margarita",
       "price": 350,
       "category": "Mocktails",
-      "region": "Coffee Bar",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-mck-mint-margarita.jpg"
     },
     {
-      "id": "knf-mck-02",
-      "name": "Peach Margarita",
-      "price": 350,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-fresh-lime.jpg"
-    },
-    {
-      "id": "knf-mck-03",
-      "name": "Blue Berry Margarita",
-      "price": 350,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
-    },
-    {
-      "id": "knf-mck-04",
-      "name": "Strawberry Margarita",
-      "price": 350,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-margarita.jpg"
-    },
-    {
-      "id": "knf-mck-05",
-      "name": "Peach Ice Tea",
-      "price": 360,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-fresh-lime.jpg"
-    },
-    {
-      "id": "knf-mck-06",
-      "name": "Strawberry Cooler",
-      "price": 390,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
-    },
-    {
-      "id": "knf-mck-07",
-      "name": "Blue Berry Blast",
-      "price": 390,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
-    },
-    {
-      "id": "knf-mck-08",
-      "name": "Pina Colada",
-      "price": 400,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-pina-colada.jpg"
-    },
-    {
-      "id": "knf-mck-09",
-      "name": "Kiwi Shooter",
-      "price": 420,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-guava-mint.jpg"
-    },
-    {
-      "id": "knf-mck-10",
-      "name": "Blue Lagoon",
-      "price": 430,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
-    },
-    {
-      "id": "knf-mck-11",
-      "name": "Raspberry Kiwi Spark",
-      "price": 430,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-guava-mint.jpg"
-    },
-    {
-      "id": "knf-mck-12",
-      "name": "Berry Trinity Cooler",
-      "price": 450,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
-    },
-    {
-      "id": "knf-mck-13",
-      "name": "Jack Rose",
-      "price": 450,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-margarita.jpg"
-    },
-    {
-      "id": "knf-mck-14",
-      "name": "Peach Kiwi Paradise",
-      "price": 450,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-guava-mint.jpg"
-    },
-    {
-      "id": "knf-mck-15",
-      "name": "Strawberry Rose Fizz",
-      "price": 450,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-mojito.jpg"
-    },
-    {
-      "id": "knf-mck-16",
-      "name": "Blue Berry Mint Smash",
-      "price": 450,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-mint-mojito.jpg"
-    },
-    {
-      "id": "knf-mck-17",
-      "name": "Lychee Rose Fizz",
-      "price": 490,
-      "category": "Mocktails",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
-    },
-    {
-      "id": "knf-smt-01",
-      "name": "Raspberry Smoothie",
-      "price": 500,
-      "category": "Smoothies",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
-    },
-    {
-      "id": "knf-smt-02",
-      "name": "Strawberry Smoothie",
-      "price": 500,
-      "category": "Smoothies",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-strawberry-margarita.jpg"
-    },
-    {
-      "id": "knf-smt-03",
-      "name": "Blueberry Smoothie",
-      "price": 500,
-      "category": "Smoothies",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-blueberry-lagoon.jpg"
-    },
-    {
-      "id": "knf-smt-04",
-      "name": "Peach Smoothie",
-      "price": 500,
-      "category": "Smoothies",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-pina-colada.jpg"
-    },
-    {
-      "id": "knf-smt-05",
-      "name": "Royal Triple Smoothie",
-      "price": 500,
-      "category": "Smoothies",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-mck-strawberry-colada.jpg"
-    },
-    {
-      "id": "knf-hcf-01",
-      "name": "Espresso",
-      "price": 200,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 4,
-      "variants": [
-        {
-          "name": "Single Shot",
-          "price": 200
-        },
-        {
-          "name": "Double Shot",
-          "price": 260
-        },
-        {
-          "name": "Macchiato",
-          "price": 280
-        }
-      ],
-      "imageUri": "/menu-images/slt-bev-espresso.jpg"
-    },
-    {
-      "id": "knf-hcf-02",
-      "name": "Americano",
-      "price": 320,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 4,
-      "imageUri": "/menu-images/slt-bev-americano.jpg"
-    },
-    {
-      "id": "knf-hcf-03",
-      "name": "Cappuccino",
-      "price": 480,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-cappuccino.jpg"
-    },
-    {
-      "id": "knf-hcf-04",
-      "name": "Cafe Latte",
-      "price": 480,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-latte.jpg"
-    },
-    {
-      "id": "knf-hcf-05",
-      "name": "Hot Chocolate",
-      "price": 500,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-hot-chocolate.jpg"
-    },
-    {
-      "id": "knf-hcf-06",
-      "name": "Irish",
-      "price": 520,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-irish-latte.jpg"
-    },
-    {
-      "id": "knf-hcf-07",
-      "name": "Vanilla Latte",
-      "price": 520,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-french-vanilla-latte.jpg"
-    },
-    {
-      "id": "knf-hcf-08",
-      "name": "Hazelnut",
-      "price": 520,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-hazelnut-latte.jpg"
-    },
-    {
-      "id": "knf-hcf-09",
-      "name": "Caramel",
-      "price": 520,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-caramel-latte.jpg"
-    },
-    {
-      "id": "knf-hcf-10",
-      "name": "Spanish Latte",
-      "price": 550,
-      "category": "Hot Coffee",
-      "region": "Coffee Bar",
+      "id": "knf2-icf-01",
+      "name": "Iced Spanish Latte",
+      "price": 560,
+      "category": "Iced Coffee",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-ice-spanish-latte.jpg"
     },
     {
-      "id": "knf-frp-01",
-      "name": "Chocolate Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
+      "id": "knf2-icf-02",
+      "name": "Vanilla Iced Latte",
+      "price": 560,
+      "category": "Iced Coffee",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-frp-02",
-      "name": "Vanilla Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
+      "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-ice-vanilla-coffee.jpg"
     },
     {
-      "id": "knf-frp-03",
-      "name": "Caramel Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-caramel-frappe.jpg"
-    },
-    {
-      "id": "knf-frp-04",
-      "name": "Lotus Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-caramel-frappe.jpg"
-    },
-    {
-      "id": "knf-frp-05",
-      "name": "Oreo Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-frp-06",
-      "name": "Fudge Frappe",
-      "price": 580,
-      "category": "Frappe Cold Coffee",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 6,
-      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
-    },
-    {
-      "id": "knf-icl-01",
-      "name": "Irish Americano",
-      "price": 480,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-ice-irish-coffee.jpg"
-    },
-    {
-      "id": "knf-icl-02",
-      "name": "Spanish Iced Latte",
-      "price": 500,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-ice-spanish-latte.jpg"
-    },
-    {
-      "id": "knf-icl-03",
+      "id": "knf2-icf-03",
       "name": "Caramel Iced Latte",
       "price": 560,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
+      "category": "Iced Coffee",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-ice-caramel-coffee.jpg"
     },
     {
-      "id": "knf-icl-04",
-      "name": "Vanilla Iced Latte",
-      "price": 560,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
-      "station": "coffee",
-      "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-ice-vanilla-coffee.jpg"
-    },
-    {
-      "id": "knf-icl-05",
+      "id": "knf2-icf-04",
       "name": "Hazelnut Iced Latte",
       "price": 560,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
+      "category": "Iced Coffee",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-ice-hazelnut-coffee.jpg"
     },
     {
-      "id": "knf-icl-06",
-      "name": "Irish Iced Latte",
+      "id": "knf2-icf-05",
+      "name": "Iced Salted Caramel Latte",
       "price": 560,
-      "category": "Ice Latte (Non-Blended)",
-      "region": "Coffee Bar",
+      "category": "Iced Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-ice-caramel-coffee.jpg"
+    },
+    {
+      "id": "knf2-icf-06",
+      "name": "Iced Honey Latte",
+      "price": 560,
+      "category": "Iced Coffee",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-ice-irish-coffee.jpg"
     },
     {
-      "id": "knf-tea-01",
-      "name": "Simple Chai",
-      "price": 120,
+      "id": "knf2-icf-07",
+      "name": "Cocoa Milk",
+      "price": 550,
+      "category": "Iced Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-hot-chocolate.jpg"
+    },
+    {
+      "id": "knf2-icf-08",
+      "name": "Iced Americano",
+      "price": 399,
+      "category": "Iced Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-americano.jpg"
+    },
+    {
+      "id": "knf2-frp-01",
+      "name": "Chocolate Frappe",
+      "price": 599,
+      "category": "Frappe",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-ice-mocha-frappe.jpg"
+    },
+    {
+      "id": "knf2-frp-02",
+      "name": "Vanilla Frappe",
+      "price": 599,
+      "category": "Frappe",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-ice-vanilla-coffee.jpg"
+    },
+    {
+      "id": "knf2-frp-03",
+      "name": "Caramel Frappe",
+      "price": 599,
+      "category": "Frappe",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-ice-caramel-frappe.jpg"
+    },
+    {
+      "id": "knf2-frp-04",
+      "name": "Lotus Frappe",
+      "price": 599,
+      "category": "Frappe",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-ice-caramel-frappe.jpg"
+    },
+    {
+      "id": "knf2-frp-05",
+      "name": "Oreo Frappe",
+      "price": 599,
+      "category": "Frappe",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/knf-shake-oreo.jpg"
+    },
+    {
+      "id": "knf2-brk-01",
+      "name": "French Toast",
+      "price": 500,
+      "category": "Morning Breakfast",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/knf-breakfast-french-toast.jpg"
+    },
+    {
+      "id": "knf2-brk-02",
+      "name": "Pan Cake",
+      "price": 300,
+      "category": "Morning Breakfast",
+      "region": "Burger",
+      "station": "fryer",
+      "prepTimeMin": 12,
+      "imageUri": "/menu-images/knf-breakfast-pancake.jpg",
+      "variants": [
+        {
+          "name": "3 Pcs",
+          "price": 300
+        },
+        {
+          "name": "6 Pcs",
+          "price": 600
+        }
+      ]
+    },
+    {
+      "id": "knf2-tea-01",
+      "name": "Simple Tea",
+      "price": 180,
       "category": "Tea",
-      "region": "Coffee Bar",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
       "imageUri": "/menu-images/slt-bev-karak-tea.jpg"
     },
     {
-      "id": "knf-tea-02",
-      "name": "Cardamom Chai",
-      "price": 150,
+      "id": "knf2-tea-02",
+      "name": "Green (Mint) Tea",
+      "price": 149,
       "category": "Tea",
-      "region": "Coffee Bar",
+      "region": "Bar",
       "station": "coffee",
       "prepTimeMin": 5,
-      "imageUri": "/menu-images/slt-bev-karak-tea.jpg"
+      "imageUri": "/menu-images/slt-bev-green-tea.jpg"
     },
     {
-      "id": "knf-drk-01",
-      "name": "Mineral Water",
-      "price": 50,
-      "category": "Drinks",
-      "region": "Coffee Bar",
+      "id": "knf2-hcf-01",
+      "name": "Hazelnut Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 1,
-      "variants": [
-        {
-          "name": "0.5L",
-          "price": 50
-        },
-        {
-          "name": "1.5L",
-          "price": 100
-        }
-      ],
-      "imageUri": "/menu-images/slt-drk-water.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-hazelnut-latte.jpg"
     },
     {
-      "id": "knf-drk-02",
-      "name": "Soft Drink",
-      "price": 70,
-      "category": "Drinks",
-      "region": "Coffee Bar",
+      "id": "knf2-hcf-02",
+      "name": "Caramel Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
       "station": "coffee",
-      "prepTimeMin": 1,
-      "variants": [
-        {
-          "name": "NR",
-          "price": 70
-        },
-        {
-          "name": "0.5L",
-          "price": 120
-        },
-        {
-          "name": "1.5L",
-          "price": 220
-        }
-      ],
-      "imageUri": "/menu-images/slt-drk-soft-drink.jpg"
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-caramel-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-03",
+      "name": "Spanish Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-04",
+      "name": "Salted Caramel Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-caramel-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-05",
+      "name": "Honey Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-irish-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-06",
+      "name": "Vanilla Latte",
+      "price": 520,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-french-vanilla-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-07",
+      "name": "Hot Chocolate",
+      "price": 500,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-hot-chocolate.jpg"
+    },
+    {
+      "id": "knf2-hcf-08",
+      "name": "Cappuccino",
+      "price": 480,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-cappuccino.jpg"
+    },
+    {
+      "id": "knf2-hcf-09",
+      "name": "Cafe Latte",
+      "price": 480,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-latte.jpg"
+    },
+    {
+      "id": "knf2-hcf-10",
+      "name": "Cortado",
+      "price": 480,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-cafe-mocha.jpg"
+    },
+    {
+      "id": "knf2-hcf-11",
+      "name": "Americano",
+      "price": 320,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-americano.jpg"
+    },
+    {
+      "id": "knf2-hcf-12",
+      "name": "Macchiato",
+      "price": 320,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "imageUri": "/menu-images/slt-bev-cappuccino.jpg"
+    },
+    {
+      "id": "knf2-hcf-13",
+      "name": "Espresso (Double Shot)",
+      "price": 299,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "description": "Double Shot",
+      "imageUri": "/menu-images/slt-bev-espresso.jpg"
+    },
+    {
+      "id": "knf2-hcf-14",
+      "name": "Espresso (Single Shot)",
+      "price": 200,
+      "category": "Hot Coffee",
+      "region": "Bar",
+      "station": "coffee",
+      "prepTimeMin": 5,
+      "description": "Single Shot",
+      "imageUri": "/menu-images/slt-bev-espresso.jpg"
     }
   ],
-  categories: ["Pizza","Burgers","Panini","Pasta","Fried Items","Fries","Dips","Ice Cream Shakes","Mocktails","Smoothies","Hot Coffee","Frappe Cold Coffee","Ice Latte (Non-Blended)","Tea","Drinks"],
+  categories: ["Sweets","Cakes","Fried Items","Arabian Injected Broast","Burgers","Pizza","Sandwiches","Dips","Pasta","Fries","Boba Iced Teas","Milk Boba Tea","Shakes","Smoothie","Mocktails","Iced Coffee","Frappe","Morning Breakfast","Tea","Hot Coffee"],
   zones: ['Main Hall'],
-  regions: ['Kitchen', 'Fryer Bar', 'Coffee Bar'],
+  regions: ["Front Desk","Pizza","Burger","Bar"],
   staff: [
     { id: 'st-master', hasSystemAccess: true, username: 'master', name: 'Master Admin', phone: '', role: 'Admin', customRoleId: 'role-admin', pin: '6112', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Master System Owner (Kanaf)' },
     { id: 'st-kanaf-admin', hasSystemAccess: true, username: 'kanafadmin', name: 'Kanaf Admin', phone: '', role: 'Admin', customRoleId: 'role-kanaf-admin', pin: '1234', status: 'Active', shift: 'Morning', joinedDate: '2026-01-01', designation: 'Kanaf Admin' },
@@ -1918,6 +2466,29 @@ function findBestBackupSnapshot() {
   }
 }
 
+const LEGACY_DUMMY_SEED_IDS = {
+  staff: new Set(['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st-ot1', 'st-ot2', 'st-ot3', 'st-ot4', 'st-fm1', 'st-fm2', 'st-c1', 'st-c2', 'st1794730033364', 'st_mwzt2c0t_d2gp', 'st_mwz27g8m_l5qs', 'st_mx3e9ruy_pf2q']),
+  inventory: new Set(Array.from({ length: 23 }, (_, i) => `inv${i + 1}`)),
+  stockMovements: new Set(['mv-01', 'mv-02', 'mv-03', 'mv-04']),
+  suppliers: new Set(['sup-1', 'sup-2', 'sup-3', 'sup-4', 'sup-5', 'sup-6', 'sup-7', 'sup-8', 'sup-9']),
+  purchaseOrders: new Set(['po-101', 'po-102']),
+  supplierPayments: new Set(['spay-1', 'spay-2']),
+  assets: new Set(['ast-1', 'ast-2', 'ast-3', 'ast-4', 'ast-5', 'ast-6', 'ast-7', 'ast-8']),
+  damageRecords: new Set(['dmg-1', 'dmg-2', 'dmg-3', 'dmg-4', 'dmg-5']),
+  recipes: new Set(['rc-1', 'rc-2', 'rc-3', 'rc-4']),
+  kitchenSessions: new Set(['ks-closed-today-morning', 'ks-active-evening', 'ksmwq3jvvu0ss8']),
+  kitchenCash: new Set(['kcmuzovnon0cfk']),
+  serviceRequests: new Set(['srmutr0a5h0c5b', 'srmutmt2cd0vq6']),
+  kitchenManualUsage: new Set(['mu-1', 'mu-2', 'mu-3', 'mu-4']),
+  customers: new Set(['c1', 'c2', 'c3', 'c4', 'c5']),
+  feedbacks: new Set(['fb-1', 'fb-2']),
+  reservations: new Set(['res-1']),
+  attendance: new Set(Array.from({ length: 11 }, (_, i) => `att-${i + 1}`)),
+  salaryPayments: new Set(['sal-101', 'sal-102', 'sal-103']),
+  appUsers: new Set(['usr-1', 'usr-2']),
+  appUserLogs: new Set(['log-1', 'log-2']),
+};
+
 function mergeMissingOpsFromBackup(targetState, backupState) {
   if (!backupState || typeof backupState !== 'object') return false;
   let restored = false;
@@ -2094,6 +2665,19 @@ try {
     if (bestBak && mergeMissingOpsFromBackup(serverState, bestBak.state)) {
       console.log(`[Sultan Hub Recovery] Restored missing inventory/categories from backup: ${path.basename(bestBak.path)}`);
     }
+    // Upgrade existing client kanaf-data.json to Menu Catalog v2 (140 items / 20 categories / exact KOT routing)
+    // WITHOUT touching inventory, suppliers, invoices, shifts, staff, or 4-printer settings!
+    if (Number(loadedBoot.state.menuCatalogVersion || 0) < 2) {
+      serverState.menuItems = JSON.parse(JSON.stringify(INITIAL_STATE.menuItems));
+      serverState.categories = ['All', ...INITIAL_STATE.categories];
+      serverState.regions = [...(INITIAL_STATE.regions || ['Front Desk', 'Pizza', 'Burger', 'Bar'])];
+      serverState.menuCatalogVersion = 2;
+      serverState.lastUpdated = Date.now();
+      console.log(`[Kanaf Hub] Upgraded menu catalog to v2 (${serverState.menuItems.length} items, ${INITIAL_STATE.categories.length} categories). All other data preserved.`);
+      try {
+        fs.writeFileSync(DATA_FILE, JSON.stringify(serverState, null, 2));
+      } catch (_) { }
+    }
     let strippedForeignMenuCount = 0;
     if (!Array.isArray(serverState.menuItems) || serverState.menuItems.length === 0) {
       serverState.menuItems = INITIAL_STATE.menuItems;
@@ -2113,7 +2697,15 @@ try {
       let repairedMenuCount = 0;
       for (const m of serverState.menuItems) {
         if (!m) continue;
-        if (printerHelper && typeof printerHelper.resolveItemStation === 'function' && m.station !== 'juice' && m.station !== 'main') {
+        if (
+          printerHelper &&
+          typeof printerHelper.resolveItemStation === 'function' &&
+          m.station !== 'none' &&
+          m.station !== 'juice' &&
+          m.station !== 'coffee' &&
+          m.station !== 'fryer' &&
+          m.station !== 'main'
+        ) {
           m.station = printerHelper.resolveItemStation(m, INITIAL_STATE.menuItems, true);
           repairedMenuCount++;
         }
@@ -2800,6 +3392,33 @@ if (serverState.systemSettings && typeof serverState.systemSettings === 'object'
   if (brandFixed) {
     serverState.systemSettings.updatedAt = Date.now();
   }
+  // Ensure 4-printer routing defaults are intact on boot (uses kanaf-pos-config.json if present)
+  try {
+    const cfgFile = path.join(__dirname, 'kanaf-pos-config.json');
+    const fileP = fs.existsSync(cfgFile) ? (JSON.parse(fs.readFileSync(cfgFile, 'utf8')).printers || {}) : {};
+    const sys = serverState.systemSettings;
+    if (!sys.posPrinterMode) sys.posPrinterMode = fileP.pos?.mode || 'windows';
+    if (!sys.posPrinterName) sys.posPrinterName = fileP.pos?.printerName || 'POS-80';
+    if (!sys.kitchenPrinterMode || sys.kitchenPrinterMode === 'agent') sys.kitchenPrinterMode = fileP.pizza?.mode || 'network';
+    if (!sys.kitchenPrinterHost) sys.kitchenPrinterHost = fileP.pizza?.host || '192.168.10.134';
+    if (!sys.kitchenPrinterPort) sys.kitchenPrinterPort = Number(fileP.pizza?.port) || 9100;
+    if (!sys.fryerPrinterMode || sys.fryerPrinterMode === 'agent') sys.fryerPrinterMode = fileP.burger?.mode || 'network';
+    if (!sys.fryerPrinterHost) sys.fryerPrinterHost = fileP.burger?.host || '192.168.10.133';
+    if (!sys.fryerPrinterPort) sys.fryerPrinterPort = Number(fileP.burger?.port) || 9100;
+    if (!sys.coffeePrinterMode || sys.coffeePrinterMode === 'agent') sys.coffeePrinterMode = fileP.bar?.mode || 'network';
+    if (!sys.coffeePrinterHost) sys.coffeePrinterHost = fileP.bar?.host || '192.168.10.135';
+    if (!sys.coffeePrinterPort) sys.coffeePrinterPort = Number(fileP.bar?.port) || 9100;
+    if (!sys.juicePrinterMode || sys.juicePrinterMode === 'agent') sys.juicePrinterMode = sys.coffeePrinterMode;
+    if (!sys.juicePrinterHost) sys.juicePrinterHost = sys.coffeePrinterHost;
+    if (!sys.juicePrinterPort) sys.juicePrinterPort = sys.coffeePrinterPort;
+    console.log(
+      `[Kanaf 4-Printer Router v116] ` +
+      `Billing=${sys.posPrinterMode}:${sys.posPrinterName} | ` +
+      `Pizza=${sys.kitchenPrinterMode}:${sys.kitchenPrinterHost}:${sys.kitchenPrinterPort} | ` +
+      `Burger=${sys.fryerPrinterMode}:${sys.fryerPrinterHost}:${sys.fryerPrinterPort} | ` +
+      `Bar=${sys.coffeePrinterMode}:${sys.coffeePrinterHost}:${sys.coffeePrinterPort}`
+    );
+  } catch (_) { }
 }
 
 // Normalize saved roles on startup so every role has complete POS + CRUD permission keys
@@ -2853,24 +3472,71 @@ function isKdsNotificationsEnabled() {
 
 function normalizeStationKeyServer(station) {
   const s = String(station || '').trim().toLowerCase();
+  if (s === 'none' || s === 'no_kot' || s === 'nokot' || s === 'front_desk' || s === 'frontdesk' || s === 'desk') return 'none';
   if (s === 'pos' || s === 'receipt' || s === 'bill' || s === 'billing') return 'pos';
   if (s === 'coffee' || s === 'bar' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
   if (s === 'fryer' || s === 'burger' || s === 'burgers' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
   return 'main';
 }
+function loadLocalKanafPrinterConfig() {
+  try {
+    const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (raw && raw.printers && typeof raw.printers === 'object') {
+        return raw.printers;
+      }
+    }
+  } catch (_) { }
+  return null;
+}
+
 function getStationPrinterConfig(station) {
   const s = serverState.systemSettings || {};
+  const filePrinters = loadLocalKanafPrinterConfig() || {};
   const norm = normalizeStationKeyServer(station);
   if (norm === 'pos') {
-    return { station: 'pos', label: 'Billing Printer (USB)', mode: s.posPrinterMode || 'windows', printerName: s.posPrinterName || 'POS-80', host: s.posPrinterHost || '', port: Number(s.posPrinterPort) || 9100 };
+    const fp = filePrinters.pos || {};
+    return {
+      station: 'pos',
+      label: 'Billing Printer (USB)',
+      mode: s.posPrinterMode || fp.mode || 'windows',
+      printerName: s.posPrinterName || fp.printerName || 'POS-80',
+      host: s.posPrinterHost || fp.host || '',
+      port: Number(s.posPrinterPort || fp.port) || 9100,
+    };
   }
   if (norm === 'coffee') {
-    return { station: 'coffee', label: 'Bar Printer', mode: s.coffeePrinterMode || s.juicePrinterMode || 'network', printerName: s.coffeePrinterName || s.juicePrinterName || 'Bar-LAN', host: s.coffeePrinterHost || s.juicePrinterHost || '192.168.10.135', port: Number(s.coffeePrinterPort || s.juicePrinterPort) || 9100 };
+    const fp = filePrinters.bar || filePrinters.coffee || {};
+    return {
+      station: 'coffee',
+      label: 'Bar Printer',
+      mode: s.coffeePrinterMode || s.juicePrinterMode || fp.mode || 'network',
+      printerName: s.coffeePrinterName || s.juicePrinterName || fp.printerName || 'Bar-LAN',
+      host: s.coffeePrinterHost || s.juicePrinterHost || fp.host || '192.168.10.135',
+      port: Number(s.coffeePrinterPort || s.juicePrinterPort || fp.port) || 9100,
+    };
   }
   if (norm === 'fryer') {
-    return { station: 'fryer', label: 'Burger Printer', mode: s.fryerPrinterMode || 'network', printerName: s.fryerPrinterName || 'Burger-LAN', host: s.fryerPrinterHost || '192.168.10.133', port: Number(s.fryerPrinterPort) || 9100 };
+    const fp = filePrinters.burger || filePrinters.fryer || {};
+    return {
+      station: 'fryer',
+      label: 'Burger Printer',
+      mode: s.fryerPrinterMode || fp.mode || 'network',
+      printerName: s.fryerPrinterName || fp.printerName || 'Burger-LAN',
+      host: s.fryerPrinterHost || fp.host || '192.168.10.133',
+      port: Number(s.fryerPrinterPort || fp.port) || 9100,
+    };
   }
-  return { station: 'main', label: 'Pizza Printer', mode: s.kitchenPrinterMode || 'network', printerName: s.kitchenPrinterName || 'Pizza-LAN', host: s.kitchenPrinterHost || '192.168.10.134', port: Number(s.kitchenPrinterPort) || 9100 };
+  const fp = filePrinters.pizza || filePrinters.main || {};
+  return {
+    station: 'main',
+    label: 'Pizza Printer',
+    mode: s.kitchenPrinterMode || fp.mode || 'network',
+    printerName: s.kitchenPrinterName || fp.printerName || 'Pizza-LAN',
+    host: s.kitchenPrinterHost || fp.host || '192.168.10.134',
+    port: Number(s.kitchenPrinterPort || fp.port) || 9100,
+  };
 }
 
 // Remote Print Agent Hub (Strict Workstation Isolation: 3rd Floor Main Kitchen vs Ground Floor Juice Bar)
@@ -3261,6 +3927,15 @@ function enqueueRemoteAgentPrintJob(station, ticket, buffer, overridePrinterName
 
 function dispatchStationPrint(ticket, station, options = {}) {
   const targetStation = normalizeStationKeyServer(station);
+  if (targetStation === 'none') {
+    return Promise.resolve({
+      success: true,
+      skipped: true,
+      reason: `Front-desk item (No KOT) on ticket #${ticket?.id || ''}`,
+      station: 'none',
+      ticketId: ticket?.id,
+    });
+  }
   if (!printerHelper || typeof printerHelper.buildEscPosKotBuffer !== 'function') {
     return Promise.resolve({ success: false, error: 'Printer helper not available', station: targetStation });
   }
@@ -3446,7 +4121,7 @@ function queueAutoPrintTicket(ticket, requestedStation = 'auto') {
   if (!ticket || !ticket.id) return;
   if (!printerHelper || typeof printerHelper.normalizeTicketStations !== 'function') return;
 
-  const { hasMain, hasCoffee, hasFryer } = printerHelper.normalizeTicketStations(ticket, serverState.menuItems || [], true);
+  const { hasMain, hasCoffee, hasFryer, hasNoKot } = printerHelper.normalizeTicketStations(ticket, serverState.menuItems || [], true);
   const stationsToPrint = [];
   if (requestedStation === 'auto' || requestedStation === 'all') {
     if (hasMain) stationsToPrint.push('main');
@@ -3457,6 +4132,16 @@ function queueAutoPrintTicket(ticket, requestedStation = 'auto') {
     if (normReq === 'main' && hasMain) stationsToPrint.push('main');
     else if (normReq === 'coffee' && hasCoffee) stationsToPrint.push('coffee');
     else if (normReq === 'fryer' && hasFryer) stationsToPrint.push('fryer');
+  }
+
+  if (stationsToPrint.length === 0 && hasNoKot) {
+    ticket.kotDelivery = {
+      ...(ticket.kotDelivery || {}),
+      serverAckAt: ticket.kotDelivery?.serverAckAt || Date.now(),
+      noKotOnly: true,
+    };
+    console.log(`[Kanaf Hub Auto-Print] Ticket #${ticket.id} contains Front Desk (Sweets/Cakes) items only — NO KOT sent to kitchen printers.`);
+    return;
   }
 
   const tId = String(ticket.id);
@@ -3523,6 +4208,11 @@ function processStationPrintQueue(station) {
       } else {
         releaseStationKotPrintLock(st, job.ticket);
         const errText = (result && result.error) || 'Print failed';
+        updateTicketKotDelivery(job.ticket.id, st, {
+          status: 'failed',
+          error: errText,
+          printer: cfg.mode === 'network' ? `${cfg.host}:${cfg.port}` : cfg.printerName,
+        });
         updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'failed', printError: errText });
         recordFailedStationKotJob(job.ticket, st, cfg, errText);
       }
@@ -3535,6 +4225,11 @@ function processStationPrintQueue(station) {
         recordFailedStationKotJob(job.ticket, st, cfg, err?.message || 'Printer unreachable');
       }
       console.warn(`[Kanaf Hub Auto-Print] Print error for ${cfg.label || st} #${job.ticket.id}:`, err.message);
+      updateTicketKotDelivery(job.ticket.id, st, {
+        status: 'failed',
+        error: err.message || 'Printer unreachable',
+        printer: cfg.mode === 'network' ? `${cfg.host}:${cfg.port}` : cfg.printerName,
+      });
       updateKotLedgerEntry(job.ticket.id, st, { printStatus: 'failed', printError: err.message });
       persistState();
     })
@@ -3629,9 +4324,11 @@ function ensureKotSequenceForActiveShift(explicitShiftId = null, explicitStarted
 }
 
 function updateKotLedgerEntry(ticketId, station, patch) {
-  if (!ticketId || (station !== 'main' && station !== 'juice')) return;
+  const normSt = normalizeStationKeyServer(station);
+  if (!ticketId || (normSt !== 'main' && normSt !== 'coffee' && normSt !== 'fryer')) return;
   const seqState = serverState.kotSequenceState;
-  const list = seqState?.ledger?.[station];
+  const ledgerKey = normSt === 'coffee' ? 'juice' : normSt;
+  const list = seqState?.ledger?.[ledgerKey] || seqState?.ledger?.[normSt];
   if (!Array.isArray(list)) return;
   const entry = list.find((e) => e && e.ticketId === ticketId);
   if (!entry) return;
@@ -4748,7 +5445,7 @@ function readRequestBody(req) {
 // =========================================================================
 // READ-ONLY SERVER HEALTH TELEMETRY (Zero state mutation, ~0.1ms snapshot)
 // =========================================================================
-const SERVER_WEB_VERSION = 114;
+const SERVER_WEB_VERSION = 116;
 const MAX_HEALTH_HISTORY = 180; // 6 minutes @ 2s intervals (~15 KB RAM)
 const serverHealthMetrics = {
   startedAt: Date.now(),
@@ -9898,6 +10595,8 @@ async function handleRequest(req, res) {
             (Array.isArray(serverState.deletedTicketIds) && serverState.deletedTicketIds.includes(rawIdStr)) ||
             settledIdSetSend.has(rawIdStr) ||
             serverAutoPrintedTicketIds.has(`main:${rawIdStr}`) ||
+            serverAutoPrintedTicketIds.has(`coffee:${rawIdStr}`) ||
+            serverAutoPrintedTicketIds.has(`fryer:${rawIdStr}`) ||
             serverAutoPrintedTicketIds.has(`juice:${rawIdStr}`);
           const nowDtK = new Date(now);
           const kotYmd = `${nowDtK.getFullYear()}${String(nowDtK.getMonth() + 1).padStart(2, '0')}${String(nowDtK.getDate()).padStart(2, '0')}`;
@@ -11488,6 +12187,74 @@ function normalizeServerInvoicePaymentsToTotal(payments, invoiceTotal) {
     return;
   }
 
+  // 8.4b2 One-Click Test Print Across All 4 Printers (Billing USB + Pizza .134 + Burger .133 + Bar .135)
+  if (url.pathname === '/api/print/test-all' && req.method === 'POST') {
+    try {
+      const data = await readRequestBody(req).catch(() => ({}));
+      const requested = Array.isArray(data?.stations) && data.stations.length > 0
+        ? data.stations.map((s) => String(s).toLowerCase())
+        : ['pizza', 'burger', 'bar', 'pos'];
+      const now = Date.now();
+      const testResults = {};
+      const runOne = async (key) => {
+        const start = Date.now();
+        try {
+          if (key === 'pos' || key === 'billing') {
+            const posCfg = getStationPrinterConfig('pos');
+            const billBuf = printerHelper.buildEscPosBillBuffer({
+              id: `TEST-BILL-${String(now).slice(-4)}`,
+              dailyInvoiceNumber: 'TEST-BILL',
+              kotNumber: '#TEST',
+              orderType: 'TEST PRINT',
+              tableName: 'USB BILLING PRINTER',
+              cashier: 'Kanaf Server Hub',
+              timeSettled: now,
+              items: [{ name: 'Kanaf POS Billing Test', qty: 1, price: 0 }],
+              subTotal: 0,
+              total: 0,
+              status: 'paid',
+            });
+            const r = posCfg.mode === 'network' && posCfg.host
+              ? await printerHelper.printRawBufferToNetworkTcp(billBuf, posCfg.host, posCfg.port, 'TEST-POS')
+              : await printerHelper.printRawBufferToWindows(billBuf, posCfg.printerName || 'POS-80', 'TEST-POS');
+            testResults.pos = { success: Boolean(r?.success), printer: posCfg.printerName || 'POS-80', latencyMs: Date.now() - start };
+            return;
+          }
+          const stKey = key === 'pizza' || key === 'main' ? 'main' : key === 'burger' || key === 'fryer' ? 'fryer' : 'coffee';
+          const outKey = stKey === 'main' ? 'pizza' : stKey === 'fryer' ? 'burger' : 'bar';
+          const cfg = getStationPrinterConfig(stKey);
+          const testTicket = {
+            id: `TEST-${outKey.toUpperCase()}-${String(now).slice(-4)}`,
+            unifiedOrderSeq: 0,
+            invoiceNumber: 'TEST',
+            tableId: 'TEST',
+            tableName: `PRINTER TEST (${outKey.toUpperCase()})`,
+            server: 'Kanaf Hub',
+            timePlaced: now,
+            items: [{ id: `test-${outKey}`, name: `${outKey.toUpperCase()} KOT Printer Test OK`, qty: 1, station: stKey }],
+          };
+          const r = await dispatchStationPrint(testTicket, stKey, { waitForAck: true, forceReprint: true });
+          testResults[outKey] = {
+            success: Boolean(r && r.success && !r.skipped),
+            printer: cfg.mode === 'network' ? `${cfg.host}:${cfg.port}` : cfg.printerName,
+            latencyMs: Date.now() - start,
+            error: r && !r.success ? (r.error || 'Failed') : null,
+          };
+        } catch (err) {
+          const outKey = key === 'main' ? 'pizza' : key === 'fryer' ? 'burger' : key === 'coffee' ? 'bar' : key;
+          testResults[outKey] = { success: false, latencyMs: Date.now() - start, error: err?.message || 'Error' };
+        }
+      };
+      await Promise.all(requested.map((k) => runOne(k)));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, results: testResults, timestamp: Date.now() }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   // 8.4c Retry Failed Station KOT Job(s) ONLY (never reprints stations that already succeeded!)
   if (url.pathname === '/api/print/retry-failed' && req.method === 'POST') {
     try {
@@ -12299,29 +13066,6 @@ function computeStateFingerprint(st) {
     return String(Date.now());
   }
 }
-
-const LEGACY_DUMMY_SEED_IDS = {
-  staff: new Set(['st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st-ot1', 'st-ot2', 'st-ot3', 'st-ot4', 'st-fm1', 'st-fm2', 'st-c1', 'st-c2', 'st1794730033364', 'st_mwzt2c0t_d2gp', 'st_mwz27g8m_l5qs', 'st_mx3e9ruy_pf2q']),
-  inventory: new Set(Array.from({ length: 23 }, (_, i) => `inv${i + 1}`)),
-  stockMovements: new Set(['mv-01', 'mv-02', 'mv-03', 'mv-04']),
-  suppliers: new Set(['sup-1', 'sup-2', 'sup-3', 'sup-4', 'sup-5', 'sup-6', 'sup-7', 'sup-8', 'sup-9']),
-  purchaseOrders: new Set(['po-101', 'po-102']),
-  supplierPayments: new Set(['spay-1', 'spay-2']),
-  assets: new Set(['ast-1', 'ast-2', 'ast-3', 'ast-4', 'ast-5', 'ast-6', 'ast-7', 'ast-8']),
-  damageRecords: new Set(['dmg-1', 'dmg-2', 'dmg-3', 'dmg-4', 'dmg-5']),
-  recipes: new Set(['rc-1', 'rc-2', 'rc-3', 'rc-4']),
-  kitchenSessions: new Set(['ks-closed-today-morning', 'ks-active-evening', 'ksmwq3jvvu0ss8']),
-  kitchenCash: new Set(['kcmuzovnon0cfk']),
-  serviceRequests: new Set(['srmutr0a5h0c5b', 'srmutmt2cd0vq6']),
-  kitchenManualUsage: new Set(['mu-1', 'mu-2', 'mu-3', 'mu-4']),
-  customers: new Set(['c1', 'c2', 'c3', 'c4', 'c5']),
-  feedbacks: new Set(['fb-1', 'fb-2']),
-  reservations: new Set(['res-1']),
-  attendance: new Set(Array.from({ length: 11 }, (_, i) => `att-${i + 1}`)),
-  salaryPayments: new Set(['sal-101', 'sal-102', 'sal-103']),
-  appUsers: new Set(['usr-1', 'usr-2']),
-  appUserLogs: new Set(['log-1', 'log-2']),
-};
 
 function sanitizeIncomingSeedData(key, value) {
   if (!Array.isArray(value)) return value;
@@ -13620,9 +14364,26 @@ function applyStateUpdate(partialState, senderId, originWs = null, options = {})
           serverState.floors = serverState.floors.filter(f => f && f.id && !deletedFloorSet.has(f.id));
         }
         modified = true;
+      } else if (key === 'menuCatalogVersion') {
+        const incVer = Number(partialState.menuCatalogVersion || 0);
+        if (incVer > Number(serverState.menuCatalogVersion || 0)) {
+          serverState.menuCatalogVersion = incVer;
+          modified = true;
+        }
       } else if (key === 'menuItems') {
+        const curMenuVer = Number(serverState.menuCatalogVersion || 2);
+        const incMenuVer = Number(partialState.menuCatalogVersion || 0);
+        if (incMenuVer > 0 && incMenuVer < curMenuVer) {
+          continue; // Ignore stale pre-upgrade menu items from old devices
+        }
         const incoming = Array.isArray(partialState.menuItems) ? partialState.menuItems.filter(m => !isLegacyDummyDish(m)) : [];
-        if (incoming.length > 0) {
+        if (incoming.length > 0 && incMenuVer > curMenuVer) {
+          serverState.menuCatalogVersion = incMenuVer;
+          serverState.menuItems = incoming;
+          modified = true;
+          continue;
+        }
+        if (incoming.length > 0 && (incMenuVer === 0 || incMenuVer === curMenuVer)) {
           const deletedMenuSet = new Set(Array.isArray(serverState.deletedMenuItemIds) ? serverState.deletedMenuItemIds : []);
           const mergedMap = new Map();
           for (const ext of (serverState.menuItems || [])) {
@@ -13647,7 +14408,15 @@ function applyStateUpdate(partialState, senderId, originWs = null, options = {})
               continue;
             }
             const m = { ...rawM };
-            if (printerHelper && typeof printerHelper.resolveItemStation === 'function' && m.station !== 'juice' && m.station !== 'main') {
+            if (
+              printerHelper &&
+              typeof printerHelper.resolveItemStation === 'function' &&
+              m.station !== 'none' &&
+              m.station !== 'juice' &&
+              m.station !== 'coffee' &&
+              m.station !== 'fryer' &&
+              m.station !== 'main'
+            ) {
               m.station = prev?.station || printerHelper.resolveItemStation(m, INITIAL_STATE.menuItems, true);
             }
             let curImg = (m.imageUri || m.imageUrl || '').trim();
@@ -15323,17 +16092,22 @@ initKanafCloudBridge();
 // dist/, server.js, printerHelper.js while NEVER touching kanaf-data.json or printer IPs!
 // ==============================================================
 function initAutomaticBackgroundOta() {
-  let autoOtaEnabled = true;
+  // Disabled by default so client PC NEVER restarts unexpectedly in the background.
+  // Can be opted-in later via "autoOtaUpdate": true in kanaf-pos-config.json if desired.
+  let autoOtaEnabled = false;
   let customManifestUrl = '';
   try {
     const cfgPath = path.join(__dirname, 'kanaf-pos-config.json');
     if (fs.existsSync(cfgPath)) {
       const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-      if (cfg.autoOtaUpdate === false) autoOtaEnabled = false;
+      if (cfg.autoOtaUpdate === true) autoOtaEnabled = true;
       if (cfg.updateManifestUrl) customManifestUrl = String(cfg.updateManifestUrl);
     }
   } catch (_) { }
-  if (!autoOtaEnabled) return;
+  if (!autoOtaEnabled) {
+    console.log('[Kanaf Hub] Automatic background OTA updates are OFF (standalone EXE mode).');
+    return;
+  }
 
   // Skip auto self-update inside developer workspace (when .git exists) so dev laptop isn't restarted mid-coding!
   if (fs.existsSync(path.join(__dirname, '.git'))) {

@@ -265,10 +265,10 @@ namespace KanafPOSSetup
                 Directory.CreateDirectory(installDir);
             }
 
-            // Step 2: Safely stop ONLY existing Kanaf processes inside installDir (NEVER kills other POS software!)
-            worker.ReportProgress(10, "Stopping any existing Kanaf POS instance...");
+            // Step 2: Safely stop ONLY existing Kanaf processes (Port 5055 + installDir — NEVER touches other POS software!)
+            worker.ReportProgress(10, "Stopping any existing Kanaf POS instance on Port 5055...");
             KillScopedProcesses(installDir);
-            Thread.Sleep(500);
+            Thread.Sleep(900);
 
             // Step 3: Extract KanafPayload.zip
             worker.ReportProgress(15, "Extracting Kanaf POS & bundled Node runtime...");
@@ -310,17 +310,27 @@ namespace KanafPOSSetup
                             string destDir = Path.GetDirectoryName(destPath);
                             if (!Directory.Exists(destDir)) Directory.CreateDirectory(destDir);
 
-                            for (int retry = 0; retry < 3; retry++)
+                            Exception lastExtractErr = null;
+                            for (int retry = 0; retry < 6; retry++)
                             {
                                 try
                                 {
                                     entry.ExtractToFile(destPath, true);
+                                    lastExtractErr = null;
                                     break;
                                 }
-                                catch (IOException)
+                                catch (IOException ex)
                                 {
-                                    Thread.Sleep(250);
+                                    lastExtractErr = ex;
+                                    if (retry == 2) KillScopedProcesses(installDir);
+                                    Thread.Sleep(350);
                                 }
+                            }
+                            if (lastExtractErr != null &&
+                                (relName.Equals("server.js", StringComparison.OrdinalIgnoreCase) ||
+                                 relName.Equals("printerHelper.js", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                throw new IOException("Could not update locked file " + relName + ". Please close Kanaf Server Hub from system tray and click Retry.", lastExtractErr);
                             }
 
                             if (count % 10 == 0 || count == total)
@@ -437,30 +447,84 @@ namespace KanafPOSSetup
             chkLaunchNow.Enabled = true;
         }
 
+        private static void KillProcessListeningOnPort(int port)
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("netstat.exe", "-ano -p TCP");
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                using (Process p = Process.Start(psi))
+                {
+                    string output = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(3000);
+                    string needle = ":" + port.ToString();
+                    foreach (string rawLine in output.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string line = rawLine.Trim();
+                        if (line.IndexOf("LISTENING", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        string[] cols = line.Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (cols.Length < 5) continue;
+                        if (!cols[1].EndsWith(needle, StringComparison.OrdinalIgnoreCase)) continue;
+                        int pid;
+                        if (int.TryParse(cols[cols.Length - 1], out pid) && pid > 4)
+                        {
+                            try
+                            {
+                                Process target = Process.GetProcessById(pid);
+                                if (target != null && !target.HasExited)
+                                {
+                                    target.Kill();
+                                    target.WaitForExit(2000);
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
         private static void KillScopedProcesses(string installDir)
         {
-            string normDir = Path.GetFullPath(installDir).TrimEnd('\\') + "\\";
-            string[] names = new string[] { "KanafPOS", "KanafServer", "node" };
-            foreach (string name in names)
+            // 1. Stop Kanaf desktop wrappers first so KanafServer watchdog does not respawn node.exe
+            string[] kanafWrappers = new string[] { "KanafServer", "KanafPOS" };
+            foreach (string name in kanafWrappers)
             {
                 try
                 {
                     foreach (Process p in Process.GetProcessesByName(name))
                     {
-                        try
-                        {
-                            string exe = p.MainModule != null ? p.MainModule.FileName : "";
-                            if (name != "node" || (!string.IsNullOrEmpty(exe) && exe.StartsWith(normDir, StringComparison.OrdinalIgnoreCase)))
-                            {
-                                p.Kill();
-                                p.WaitForExit(1500);
-                            }
-                        }
-                        catch { }
+                        try { p.Kill(); p.WaitForExit(1500); } catch { }
                     }
                 }
                 catch { }
             }
+
+            // 2. Kill ONLY the exact process listening on Kanaf's dedicated port 5055 (NEVER touches other POS software!)
+            KillProcessListeningOnPort(5055);
+
+            // 3. Also kill any node.exe whose binary resides inside installDir
+            string normDir = Path.GetFullPath(installDir).TrimEnd('\\') + "\\";
+            try
+            {
+                foreach (Process p in Process.GetProcessesByName("node"))
+                {
+                    try
+                    {
+                        string exe = p.MainModule != null ? p.MainModule.FileName : "";
+                        if (!string.IsNullOrEmpty(exe) && exe.StartsWith(normDir, StringComparison.OrdinalIgnoreCase))
+                        {
+                            p.Kill();
+                            p.WaitForExit(1500);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
         }
 
         private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir, string iconPath, string description)

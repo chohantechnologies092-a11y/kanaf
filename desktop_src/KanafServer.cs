@@ -45,6 +45,7 @@ namespace KanafPOSServer
         private Panel pnlPrinters;
         private Label lblPrintersStatus;
         private Button btnCheckPrinters;
+        private Button btnTestPrinters;
 
         private Button btnStartServer;
         private Button btnStopServer;
@@ -133,7 +134,7 @@ namespace KanafPOSServer
             lblHeaderTitle.AutoSize = true;
 
             lblHeaderSubtitle = new Label();
-            lblHeaderSubtitle.Text = "24/7 Local Database  •  4-Printer KOT Router (Pizza / Burger / Bar / Billing)  •  Remote OTA Ready";
+            lblHeaderSubtitle.Text = "24/7 Local Database  •  4-Printer KOT Router (Pizza / Burger / Bar / Billing)  •  Standalone v116";
             lblHeaderSubtitle.Font = new Font("Segoe UI", 8.8F, FontStyle.Regular);
             lblHeaderSubtitle.ForeColor = Color.FromArgb(230, 218, 205);
             lblHeaderSubtitle.Location = new Point(92, 48);
@@ -203,16 +204,20 @@ namespace KanafPOSServer
 
             lblPrintersStatus = new Label();
             lblPrintersStatus.Text = "Printers: Billing (USB POS-80)  •  Pizza (.134)  •  Burger (.133)  •  Bar (.135)";
-            lblPrintersStatus.Font = new Font("Segoe UI Semibold", 8.8F, FontStyle.Bold);
+            lblPrintersStatus.Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold);
             lblPrintersStatus.ForeColor = Color.FromArgb(232, 207, 175);
-            lblPrintersStatus.Location = new Point(14, 16);
-            lblPrintersStatus.Size = new Size(565, 22);
+            lblPrintersStatus.Location = new Point(12, 16);
+            lblPrintersStatus.Size = new Size(455, 22);
 
-            btnCheckPrinters = CreateStyledButton("Check Printers", 584, 10, 112, 32, Color.FromArgb(68, 1, 18), Color.White);
+            btnCheckPrinters = CreateStyledButton("Check Printers", 472, 10, 110, 32, Color.FromArgb(68, 1, 18), Color.White);
             btnCheckPrinters.Click += (s, e) => RefreshPrinterHealthAsync();
+
+            btnTestPrinters = CreateStyledButton("Test 4 Printers", 588, 10, 112, 32, Color.FromArgb(22, 101, 52), Color.White);
+            btnTestPrinters.Click += (s, e) => TestAllFourPrintersAsync();
 
             pnlPrinters.Controls.Add(lblPrintersStatus);
             pnlPrinters.Controls.Add(btnCheckPrinters);
+            pnlPrinters.Controls.Add(btnTestPrinters);
             this.Controls.Add(pnlPrinters);
 
             // Action Buttons
@@ -427,6 +432,57 @@ namespace KanafPOSServer
             });
         }
 
+        private void TestAllFourPrintersAsync()
+        {
+            btnTestPrinters.Enabled = false;
+            btnTestPrinters.Text = "Testing...";
+            LogMessage("[Printer Test] Sending live test slips to Pizza (.134), Burger (.133), Bar (.135), and Billing (POS-80)...");
+
+            ThreadPool.QueueUserWorkItem(_ => {
+                try
+                {
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers[HttpRequestHeader.ContentType] = "application/json";
+                        string json = wc.UploadString("http://127.0.0.1:" + HUB_PORT + "/api/print/test-all", "POST", "{}");
+                        Func<string, string> fmt = (key) => {
+                            Match m = Regex.Match(json, "\"" + key + "\"\\s*:\\s*\\{([^}]*)\\}");
+                            if (!m.Success) return "N/A";
+                            string block = m.Groups[1].Value;
+                            bool ok = Regex.IsMatch(block, "\"success\"\\s*:\\s*true");
+                            Match errM = Regex.Match(block, "\"error\"\\s*:\\s*\"([^\"]*)\"");
+                            Match msM = Regex.Match(block, "\"latencyMs\"\\s*:\\s*(\\d+)");
+                            string ms = msM.Success ? msM.Groups[1].Value + "ms" : "";
+                            return ok ? ("OK (" + ms + ")") : ("FAILED: " + (errM.Success ? errM.Groups[1].Value : "Unreachable"));
+                        };
+
+                        string report =
+                            "Billing (USB POS-80) : " + fmt("pos") + Environment.NewLine +
+                            "Pizza (192.168.10.134): " + fmt("pizza") + Environment.NewLine +
+                            "Burger (192.168.10.133): " + fmt("burger") + Environment.NewLine +
+                            "Bar (192.168.10.135)   : " + fmt("bar");
+
+                        LogMessage("[Printer Test Result]" + Environment.NewLine + report);
+                        this.BeginInvoke(new Action(() => {
+                            btnTestPrinters.Enabled = true;
+                            btnTestPrinters.Text = "Test 4 Printers";
+                            MessageBox.Show("Kanaf 4-Printer Test Results:\n\n" + report, "Kanaf 4-Printer Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        }));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogMessage("[Printer Test] Error: " + ex.Message);
+                    this.BeginInvoke(new Action(() => {
+                        btnTestPrinters.Enabled = true;
+                        btnTestPrinters.Text = "Test 4 Printers";
+                        MessageBox.Show("Printer test failed: " + ex.Message, "Kanaf 4-Printer Test", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }));
+                }
+            });
+        }
+
         private void CheckAndApplyRemoteUpdate()
         {
             btnRemoteUpdate.Enabled = false;
@@ -601,6 +657,45 @@ namespace KanafPOSServer
 
         public static void KillKanafScopedNodeProcesses(string kanafDir)
         {
+            // 1. Kill ONLY the exact process listening strictly on Kanaf's dedicated port 5055
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("netstat.exe", "-ano -p TCP");
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                using (Process np = Process.Start(psi))
+                {
+                    string output = np.StandardOutput.ReadToEnd();
+                    np.WaitForExit(3000);
+                    string needle = ":" + HUB_PORT.ToString();
+                    foreach (string rawLine in output.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string line = rawLine.Trim();
+                        if (line.IndexOf("LISTENING", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        string[] cols = line.Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (cols.Length < 5) continue;
+                        if (!cols[1].EndsWith(needle, StringComparison.OrdinalIgnoreCase)) continue;
+                        int pid;
+                        if (int.TryParse(cols[cols.Length - 1], out pid) && pid > 4)
+                        {
+                            try
+                            {
+                                Process target = Process.GetProcessById(pid);
+                                if (target != null && !target.HasExited)
+                                {
+                                    target.Kill();
+                                    target.WaitForExit(1500);
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 2. Also kill any node.exe whose binary resides inside kanafDir
             try
             {
                 string normDir = Path.GetFullPath(kanafDir).TrimEnd('\\') + "\\";

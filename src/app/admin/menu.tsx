@@ -51,6 +51,9 @@ export default function MenuManagement() {
 
   const getStationDisplay = (st?: string) => {
     const s = String(st || '').trim().toLowerCase();
+    if (s === 'none' || s === 'no_kot' || s === 'front_desk' || s === 'desk') {
+      return { key: 'none' as const, label: 'No KOT', ip: 'Desk Only', icon: 'storefront-outline' as const, color: '#475569', bg: '#F1F5F9', border: '#CBD5E1' };
+    }
     if (s === 'coffee' || s === 'bar' || s === 'juice') {
       return { key: 'coffee' as const, label: 'Bar', ip: '.135', icon: 'cafe-outline' as const, color: '#0369A1', bg: '#E0F2FE', border: '#7DD3FC' };
     }
@@ -63,8 +66,9 @@ export default function MenuManagement() {
   const handleCycleItemKotPrinter = (item: MenuItem) => {
     if (!canEditMenu) return;
     const cur = getStationDisplay(item.station).key;
-    const next: 'main' | 'fryer' | 'coffee' = cur === 'main' ? 'fryer' : cur === 'fryer' ? 'coffee' : 'main';
-    const nextRegion = next === 'coffee' ? 'Bar' : next === 'fryer' ? 'Burger' : 'Pizza';
+    const next: 'main' | 'fryer' | 'coffee' | 'none' =
+      cur === 'main' ? 'fryer' : cur === 'fryer' ? 'coffee' : cur === 'coffee' ? 'none' : 'main';
+    const nextRegion = next === 'none' ? 'Front Desk' : next === 'coffee' ? 'Bar' : next === 'fryer' ? 'Burger' : 'Pizza';
     updateMenuItem(item.id, { station: next, region: nextRegion });
     broadcastImmediately();
   };
@@ -177,7 +181,7 @@ export default function MenuManagement() {
   const [itemBadge, setItemBadge] = useState('');
   const [itemImageUri, setItemImageUri] = useState('');
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [itemStation, setItemStation] = useState<'main' | 'coffee' | 'fryer' | 'juice'>('main');
+  const [itemStation, setItemStation] = useState<'main' | 'coffee' | 'fryer' | 'none' | 'juice'>('main');
   const [itemBeverageHandling, setItemBeverageHandling] = useState<'juice_bar_prepared' | 'chiller_drink' | 'extras_store' | 'kitchen_dish'>('kitchen_dish');
   const [itemPrepTime, setItemPrepTime] = useState('15');
   const [itemVariants, setItemVariants] = useState<{ name: string; price: string }[]>([]);
@@ -714,7 +718,7 @@ export default function MenuManagement() {
 
     const dealOrigPriceNum = parseFloat(itemDealOriginalPrice);
     const prepTimeNum = parseFloat(itemPrepTime);
-    const parsedPrepTime = !isNaN(prepTimeNum) && prepTimeNum > 0 ? prepTimeNum : (itemStation === 'coffee' || itemStation === 'juice' ? 5 : itemStation === 'fryer' ? 10 : 15);
+    const parsedPrepTime = !isNaN(prepTimeNum) && prepTimeNum > 0 ? prepTimeNum : (itemStation === 'none' ? 1 : itemStation === 'coffee' || itemStation === 'juice' ? 5 : itemStation === 'fryer' ? 10 : 15);
 
     const itemPayload: Omit<MenuItem, 'id'> = {
       name: itemName.trim(),
@@ -2728,6 +2732,23 @@ export default function MenuManagement() {
                       <Ionicons name="cafe-outline" size={16} color={itemStation === 'coffee' || itemStation === 'juice' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
                       <Text style={[styles.stationSelectText, (itemStation === 'coffee' || itemStation === 'juice') && styles.stationSelectTextActive]}>
                         Bar (192.168.10.135)
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.stationSelectBtn,
+                        itemStation === 'none' && styles.stationSelectBtnActive,
+                      ]}
+                      onPress={() => {
+                        setItemStation('none');
+                        setItemRegion('Front Desk');
+                        setItemPrepTime('1');
+                      }}
+                    >
+                      <Ionicons name="storefront-outline" size={16} color={itemStation === 'none' ? BRAND.burgundy : BRAND.muted} style={{ marginRight: 5 }} />
+                      <Text style={[styles.stationSelectText, itemStation === 'none' && styles.stationSelectTextActive]}>
+                        No KOT (Front Desk)
                       </Text>
                     </TouchableOpacity>
                   </View>

@@ -6,6 +6,7 @@
   "kioskPrinting": true,
   "autoLaunchApp": true,
   "autoStartOnBoot": true,
+  "autoOtaUpdate": false,
   "updateManifestUrl": "https://kanaf.com.pk/kanaf-update.json",
   "printers": {
     "pos": { "mode": "windows", "printerName": "POS-80", "description": "Main Laptop Direct USB Billing Printer" },

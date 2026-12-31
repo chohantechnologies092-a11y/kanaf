@@ -2296,7 +2296,7 @@ export default function POSTerminalScreen({
     showKdsToast(`Pending Slip printed for ${targetTableName}`);
   };
 
-  const resolveMenuObjForCartItem = (ci: { id: string; name: string; price: number; station?: 'main' | 'coffee' | 'fryer' | 'juice' }): MenuItem => {
+  const resolveMenuObjForCartItem = (ci: { id: string; name: string; price: number; station?: 'main' | 'coffee' | 'fryer' | 'juice' | 'none' }): MenuItem => {
     const baseMenu = menuItems.find(
       (m) => m.id === ci.id || ci.id.startsWith(`${m.id}-`)
     );

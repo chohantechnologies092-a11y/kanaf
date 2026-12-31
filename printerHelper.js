@@ -8,12 +8,30 @@ const DEFAULT_THERMAL_PRINTER = 'POS-80';
 const ESCPOS_SULTAN_LOGO_BUF = Buffer.from('HXYwABUA4gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAAAAAAAD///gAAAAAAAAAAAAAAAAAAAAAAB////+AAAAAAAAAAAAAAAAAAAAAAP/////wAAAAAAAAAAAAAAAAAAAAA/+AAB/+AAAAAAAAAAAAAAAAAAAAD/gAAAD/gAAAAAAAAAAAAAAAAAAAP8AAAAAf4AAAAAAAAAAAAAAAAAAA/gB//+AH+AAAAAAAAAAAAAAAAAAD+AP///wA/AAAAAAAAAAAAAAAAAAP4B/////APwAAAAAAAAAAAAAAAAAfgP/wAP/wH4AAAAAAAAAAAAAAAAA+A/4AAAf8B+AAAAAAAAAAAAAAAAD8D/AAAAD/A/AAAAAAAAAAAAAAAAHwP4AAAAAfwPgAAAAAAAAAAAAAAAPgfgAAAAAH8HwAAAAAAAAAAAAAAAfB+AAAA/AB+D4AAAAAAAAAAAAAAA+D4AAAB/gAfg8AAAAAAAAAAAAAAB8HwAAADngAPweAAAAAAAAAAAAAAD4fAAH4GNgAP4PAAAAAAAAAAAAAAHw+AAP+GZgGH8HgAAAAAAAAAAAAAPh8AAOHMZgOH+DwAAAAAAAAAAAAAPD4AAfDMzAMHPD4AAAAAAAAAAAAAeH4AAbhnnAcHnh4AAAAAAAAAAAAA8P4AAZxn+AcDnw8AAAAAAAAAAAAA4fcAAM8z4AcDj4eAAAAAAAAAAAAB4ecAAMMwAAcDh4eAAAAAAAAAAAADw8MCAOHwAAcHA8PAAAAAAAAAAAADh4MDAHDh+AcHA+HgAAAAAAAAAAAHh4ODADzn/AcHA/HgAAAAAAAAAAAPDwfBgB/PHgcPA/DwAAAAAAAAAAAPHwfBgAecfgOOI/hwAAAAAAAAAAAOHwfhgAAY5gOeY7h4AAAAAAAAAAAeP4bhwAAwxgPcY7w4AAAAAAAAAAAcOY5xwAAxhgHo5548AAAAAAAAAAA8eY5wwABxjgDh5x48AAAAAAAAAAA4cYZwxABjjADxzw4cAAAAAAAAAAB48Yc4xAB/HAB5jh8eAAAAAAAAAAB44ccwxgA8eAM9nh8OAAAAAAAAAABw4cfxxgA/8AccPD+OAAAAAAAAAABx4MPzxgAfwA8eeD+PAAAAAAAAAADhyOH35gAAAB4MeHuHAAAAAAAAAADhyPzn5gAAADxg8PPHAAAAAAAAAADjzH5u5gAAAHjx4eHHAAAAAAAAAAHjjH8O5gAAAHHjwcHHgAAAAAAAAAHjhneM5gAAAPHHg8HDgAAAAAAAAAHDhnPc5gAAAOOHI4HjgAAAAAAAAAHHhzncxiAAAceOY4HjgAAAAAAAAAHHAzj/zjAAAccec4DjgAAAAAAAAAHHA5zvnjAAAcYcc4DjwAAAAAAAAAPHAZ/vvjAAAcYcc8DjwAAAAAAAAAPHAc/vfjAAAYY8OcDjwAAAAAAAAAPHAOPs/jAAAcY4OeDjwAAAAAAAAAOHAH7g7jAAAcY4OODhwAAAAAAAAAOHCH+BznAAAcY4OPDhwAAAAAAAAAOHBD/BznAAAcI4OPDhwAAAAAAAAAOHBjnhjmAAAOM4MPDhwAAAAAAAAAOHBjjznGAAAPA8MODhwAAAAAAAAAOHAxxznOAAAHAcYODhwAAAAAAAAAOHA547uOAAADgcQMDhwAAAAAAAAAOHAY8Z++AAABgOAYDhwAAAAAAAAAOHAcf99+AAAAAPAADgAAAAAAAAAAOHAOP9z+AAP//////gAAAAAAAAAAOHAHD8HuAYf//////wAAAAAAAAAAOHAD/APOA4f//////x4AAAAAAAAAOHAB/gOOB4eAAAAAD/+AAAAAAAAAOHAB/4McD4cAAAAAB//gAAAAAAAAOHABx8ccH4cAAAAAB//gAAAAAAAAOHAA4eccP4cwAAAAB8DwAAAAAAAAOHAA8Oc4e4c4AAAAB4B4AAAAAAAAOHAAeHd4c4c4AAAABwh4AAAAAAAAOHAAPH/w84c4AAAADxw4AAAAAAAAOHAAHz/h44c4AAAADxw4AAAAAAAAOHAAD//Bw4eYAAAADxx4AAAAAAAAOHAAA/8Dw4eYAAAADhx4AAAAAAAAOHAAAH4Dg4eYAAAADhxwAAAAAAAAOHAAAA8Dg4OcAAAADhjwAAAAAAAAOHf8AA8HA4OcAAAADhHgAAAAAAAAOHP/wAcHA4OcAAAADgPgAAAAAAAAOHH/8AcHI4OMAAAAHgfAAAAAAAAAOHDz/AeOY4PMAAAAHh+AAAAAAAAAOHDwfwOOZwHOAAAAHD8AAAAAAAAAOHB4H4OOZwHGAAAAHPwAAAAAAAAAOHA8B+POxwHmAAAAP/gAAAAAAAAAOHAcAfHOxwDgAAAAP+AAAAAAAAAAOHAeAPnOzgDwAAAAf4AAAAAAAAAAOHAPDH3MzgBxwAAAfgAAAAAAAAAAOHAHjh7tngB4wAAA+BwAAAAAAAAAOHADw4//nAA8YAAB8BwAAAAAAAAAOHAB4cf/vAAeAAAD4BwAAAAAAAAAOHAA8PP/uAAfAAAHxhwAAAAAAAAAOHAAeDv/8AAPwAAPjhwAAAAAAAAAOHAAPh3/8AAD8AA/DhwAAAAAAAAAOHAAH4//4AAB/AH8DhwAAAAAAAAAOHAAB+P/wAAAf////hwAAAAAAAAAOHAAA/v/wAAA/////hwAAAAAAAAAOH+AAP//gAA//////hwAAAAAAAAAOH/8AD//AAP///AD/hwAAAAAAAAAOH//gAP/AB//AAAADhwAAAAAAAAAOHD/8AA/AP/gAAAADhwAAAAAAAAAOHAP/AAHB/4AAAAA/hwAAAAAAAAAOHAA/wAHn/AAAAP//hwAAAAAAAAAPHAAP8AD/4AAAP///hwAAAAAAAAAPHAAB+AD/AAAD////jwAAAAAAAAAPHAAA/gH8AAAf/8ADjwAAAAAAAAAPHgAAPwfwAAD/4AADjwAAAAAAAAAHH8AAD9/AAAf+AAAHjwAAAAAAAAAHH/gAA/8AAD/wAAB/jgAAAAAAAAAHD/4AAfwIAP8AAA//jgAAAAAAAAAHDn+AAfg4A/wAAH//jgAAAAAAAAAHjg/AB+DgD+AAAf/HDgAAAAAAAAAHjgPwD4PAP4AAD/wHHgAAAAAAAAADjwH4Hw8AfgAAP+APHAAAAAAAAAADhwB+fhwB+AAA/wAPHAAAAAAAAAADhwAf+HgD8AAD+AB+HAAAAAAAAAADx4AP8PAPwwAP4AP+PAAAAAAAAAABw4AH4cAfDgAfgA/+OAAAAAAAAAABw4AHx4A+HAB+AD/8OAAAAAAAAAAB48APjwD4eAH4AP88eAAAAAAAAAAA4cAfHgHw4APwAfg4cAAAAAAAAAAA8eA8OAPjwAfAB+B48AAAAAAAAAAAcOB4cAfHgB+AD8Bw8AAAAAAAAAAAePD44A8OAD4AHwDw4AAAAAAAAAAAeHHxwB4cAHwAPgDh4AAAAAAAAAAAPHnhgDw4APgAeAHhwAAAAAAAAAAAHD/DAHhwAeAB8APDwAAAAAAAAAAAHh+GAPDgA8AD4APHgAAAAAAAAAAADh8EAeHAB4AHwAeHgAAAAAAAAAAADw8AA8OADwAHgA8PAAAAAAAAAAAAB4eAB4cAHgAPEB4eAAAAAAAAAAAAB4fAB44APAAeMD4eAAAAAAAAAAAAA8PgDxwAeEA8YHw8AAAAAAAAAAAAAeHwHjgA8MB44Ph4AAAAAAAAAAAAAPD4PDAB4YB5wfD4AAAAAAAAAAAAAPh8OGAB4wDxg+DwAAAAAAAAAAAAAHw+eMADxgDjB8HgAAAAAAAAAAAAAD4f8AAHjgHiD4PAAAAAAAAAAAAAAB8H4AAHHAPAPweAAAAAAAAAAAAAAA+D8AAPGAPAfB8AAAAAAAAAAAAAAAfB+AAeMAeB+D4AAAAAAAAAAAAAAAPgfgAcMAeH8HwAAAAAAAAAAAAAAAHwP4A8YAcfwPgAAAAAAAAAAAAAAAD8D/A4AA9/A/AAAAAAAAAAAAAAAAA+A/54AA/8B8AAAAAAAAAAAAAAAAAfgP/4AP/wH4AAAAAAAAAAAAAAAAAP4B/////APwAAAAAAAAAAAAAAAAAD+Af///4A/AAAAAAAAAAAAAAAAAAA/gA//+AH+AAAAAAAAAAAAAAAAAAAf8AAAAAf4AAAAAAAAAAAAAAAAAAAH/AAAAD/gAAAAAAAAAAAAAAAAAAAA/+AAB/+AAAAAAAAAAAAAAAAAAAAAP/////wAAAAAAAAAAAAAAAAAAAAAB////+AAAAAAAAAAAAAAAAAAAAAAAH///gAAAAAAAAAAAAAAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//wB+AAAAAAAAAAAAAAAAA/gAAAAf/AH/gAAAAAAAAAAAAAAAB3wAAAAP/AP/wAAAAAAAAAAAAAAADD4AAAAP+Af/wAAAAAAAAAAAAAAAHH4AAAAP+A5/4AAAAAAAAAAAAAAAGP4AAAAP+Bh/4AAAAAAAAAAAAAAAGf4AAAAP+BB/4AAAAAAAAAAAAAAAHf4AAAAP+DB/4AAAAAAAAAAAAAAAHPwAAAAP+GD/wAAAAAAAAAAAAAAAHjAAAAAP+OD/wAAAAAAAAAAAAAAAH4AAAAAP+OD/gD/8AABwH8AAf/gAH/gAAAAP+fB/Afx/gAPwf/AH+P8AH/AAAAAP+fAMB/AfwB/w//gP4D+AH/AAAAAP+/gAD+Af4D/z//gf4D/AH+AAAAAP//wAD+Af8B/3H/gfwD/gH+AAAAAP//wAH+A/8B/8B/w/4H/wH+AAAAAP//4AH/Bv+A/4B/wf8O/wH+AAAAAP//4AD/jn+A/wB/wf8c/wH+AAAAAP//8AB+PH+A/wB/wP54/wH+AAAAAP+/8AAA+H+A/wB/wBHw/wH+AAAAAP+f+AAD8H+A/wB/wAfg/4H+AAAAAP+f/AAP4H+A/wB/wB/A/4H+AAAAAP+P/AAfwH+A/wB/wD+A/4H+AAAAAP+P/gB/gH+A/wB/wP8A/4H+AAAAAP+H/gD/AH+A/wB/wP4A/4H+AAAAAP+H/wD/AH+A/wB/wf4A/4H+AAAAAP+D/wH/AH+A/wB/wf4A/4H+AAAAAP+D/4H+AH+A/wB/w/4A/4H+AAAAAP+B/8H+AH+A/wB/w/4A/4H+AAAAAP+A/8H/AP+A/wB/w/4A/4H+AAAAAP+A/+H/AP+A/wB/w/4B/4H+AAAAAP+Af+H/gf+B/wB/wf8D/4H+AAAAAP+Af/D/w3+B/wA/wf+G/4H/AAAAAf/AP/h//n/B/wA/wP/8/4P/AAAAAf/gP/w//D/j/gAf4H/4f8P/gAAAA//gH/4P8B/j/AAP8B/gP+f/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', 'base64');
 
 /**
- * Canonical Juice Bar / Beverage categories.
- * Items in these categories ALWAYS route strictly to the Juice Bar station & printer.
+ * Front-desk bakery & sweets categories — billed normally, NEVER sent to kitchen KOT printers.
+ */
+const NO_KOT_CATEGORIES = new Set([
+  'sweets',
+  'sweet',
+  'cakes',
+  'cake',
+  'mithai',
+  'bakery',
+  'front desk',
+]);
+
+/**
+ * Canonical Bar / Beverage categories.
+ * Items in these categories ALWAYS route strictly to the Bar station & printer (.135).
  */
 const COFFEE_BAR_CATEGORIES = new Set([
   'bar',
   'coffee bar',
+  'boba iced teas',
+  'boba iced tea',
+  'milk boba tea',
+  'milk boba teas',
+  'boba',
   'hot coffee & tea',
   'hot coffee',
   'ice coffee',
@@ -36,7 +54,9 @@ const COFFEE_BAR_CATEGORIES = new Set([
   'juices',
   'juice bar',
   'shakes',
+  'shake',
   'milkshakes',
+  'smoothie',
   'smoothies',
   'tea & coffee',
   'coffee',
@@ -63,7 +83,8 @@ const FRYER_BAR_CATEGORIES = new Set([
   'fried items',
   'fries',
   'loaded fries',
-  'broast',
+  'morning breakfast',
+  'breakfast',
   'wings',
   'chicken wings',
   'tenders',
@@ -84,10 +105,13 @@ const PIZZA_STATION_CATEGORIES = new Set([
   'pizzas',
   'pasta',
   'pastas',
+  'arabian injected broast',
+  'broast',
 ]);
 
 function normalizeStationKey(station) {
   const s = String(station || '').trim().toLowerCase();
+  if (s === 'none' || s === 'no_kot' || s === 'nokot' || s === 'front_desk' || s === 'frontdesk' || s === 'desk') return 'none';
   if (s === 'coffee' || s === 'bar' || s === 'juice' || s === 'juicebar' || s === 'coffee_bar' || s === 'coffeebar') return 'coffee';
   if (s === 'fryer' || s === 'burger' || s === 'burgers' || s === 'fryer_bar' || s === 'fryerbar') return 'fryer';
   return 'main';
@@ -95,20 +119,23 @@ function normalizeStationKey(station) {
 
 function resolveSingleItemExplicitOrCategory(target) {
   if (!target) return null;
-  // Priority 1: Explicit station set in Menu Catalog ALWAYS wins (so owner can reassign any item to Bar/Burger/Pizza)
+  // Priority 1: Explicit station set in Menu Catalog ALWAYS wins (including 'none' for Sweets/Cakes Front Desk!)
   const explicit = String(target.station || '').trim().toLowerCase();
+  if (explicit === 'none' || explicit === 'no_kot' || explicit === 'nokot' || explicit === 'front_desk' || explicit === 'desk') return 'none';
   if (explicit === 'coffee' || explicit === 'bar' || explicit === 'juice') return 'coffee';
   if (explicit === 'fryer' || explicit === 'burger') return 'fryer';
   if (explicit === 'main' || explicit === 'pizza') return 'main';
 
   // Priority 2: Category default
   const cat = String(target.category || '').trim().toLowerCase();
-  if (cat && COFFEE_BAR_CATEGORIES.has(cat)) return 'coffee';
-  if (cat && FRYER_BAR_CATEGORIES.has(cat)) return 'fryer';
+  if (cat && NO_KOT_CATEGORIES.has(cat)) return 'none';
   if (cat && PIZZA_STATION_CATEGORIES.has(cat)) return 'main';
+  if (cat && FRYER_BAR_CATEGORIES.has(cat)) return 'fryer';
+  if (cat && COFFEE_BAR_CATEGORIES.has(cat)) return 'coffee';
 
   // Priority 3: Region fallback
   const reg = String(target.region || '').trim().toLowerCase();
+  if (reg === 'front desk' || reg === 'no kot' || reg === 'bakery' || reg === 'sweets' || reg === 'cakes') return 'none';
   if (reg === 'bar' || reg === 'coffee bar' || reg === 'beverages' || reg === 'juice bar' || reg === 'drinks' || reg === 'coffee') return 'coffee';
   if (reg === 'burger' || reg === 'burgers' || reg === 'fryer bar' || reg === 'fryer' || reg === 'fried') return 'fryer';
   if (reg === 'pizza' || reg === 'pizzas') return 'main';
@@ -169,12 +196,15 @@ function normalizeTicketStations(ticket, menuItems = [], autoRouteStations = tru
   const mainItems = [];
   const coffeeItems = [];
   const fryerItems = [];
+  const noKotItems = [];
 
   for (const it of ticket.items) {
     if (!it) continue;
     const resolved = resolveItemStation(it, menuItems, autoRouteStations);
     it.station = resolved;
-    if (resolved === 'coffee') {
+    if (resolved === 'none') {
+      noKotItems.push(it);
+    } else if (resolved === 'coffee') {
       coffeeItems.push(it);
     } else if (resolved === 'fryer') {
       fryerItems.push(it);
@@ -231,20 +261,26 @@ function normalizeTicketStations(ticket, menuItems = [], autoRouteStations = tru
     hasCoffee,
     hasFryer,
     hasJuice: hasCoffee,
+    hasNoKot: noKotItems.length > 0,
     mainItems,
     coffeeItems,
     fryerItems,
     juiceItems: coffeeItems,
+    noKotItems,
   };
 }
 
 /**
  * Filter ticket items strictly for a specific station ('main' | 'coffee' | 'fryer' | 'all').
+ * Front-desk items (`station: 'none'`, e.g. Sweets & Cakes) are ALWAYS excluded from KOT slips!
  */
 function filterItemsForStation(items, station = 'all') {
   const list = Array.isArray(items) ? items : [];
-  if (station === 'all') return list;
+  if (station === 'all') {
+    return list.filter((i) => normalizeStationKey(i?.station) !== 'none');
+  }
   const norm = normalizeStationKey(station);
+  if (norm === 'none') return [];
   return list.filter((i) => normalizeStationKey(i?.station) === norm);
 }
 
@@ -307,13 +343,11 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
   const gs = '\x1d';
   const parts = [];
 
-  // Init printer: crisp native Font A (12x24), centered 32-dot (4mm) left margin + 512-dot printable width
-  // (= 32 left + 512 content + 32 right = 576 dots dead-center on 80mm POS-80 rolls),
-  // and Emphasized + Double-Strike ON for dark, razor-sharp, zero-blur output in busy kitchens!
+  // Init printer: pure universal ESC @ reset so EVERY 80mm POS-80 head (512-dot or 576-dot) uses its
+  // own native full printable width (never rejected by non-standard GS L / GS W firmware limits!).
+  // ESC a 1 centers all headers across the true full 80mm roll; left-aligned body lines use a 2-space indent.
   parts.push(Buffer.from(esc + '@', 'ascii'));
   parts.push(Buffer.from(esc + 'M\x00', 'ascii')); // Font A (12x24 crisp bitmap)
-  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots left margin (universal 512-dot safe centering)
-  parts.push(Buffer.from(gs + 'W\xe0\x01', 'ascii')); // 480 dots print area (40 cols * 12 dots; 32+480=512 fits all 80mm heads!)
   parts.push(Buffer.from(esc + 'E\x01', 'ascii')); // Emphasized ON
   parts.push(Buffer.from(esc + 'G\x01', 'ascii')); // Double-strike ON
 
@@ -403,18 +437,18 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
   parts.push(Buffer.from(esc + '!\x08', 'ascii'));
   parts.push(Buffer.from('----------------------------------------\n', 'ascii'));
 
-  // 3. MEDIUM PROMINENT: Invoice No & Order Taker (Left-aligned, Double-Height + Bold so chefs read in 0.5s!)
+  // 3. MEDIUM PROMINENT: Invoice No & Order Taker (2-space indent for balanced centering on all 80mm rolls)
   parts.push(Buffer.from(esc + 'a\x00', 'ascii')); // Align left
   parts.push(Buffer.from(esc + '!\x18', 'ascii')); // Medium-Large Double-Height + Bold
-  parts.push(Buffer.from(`INVOICE : ${invoiceLabel}\n`, 'ascii'));
-  parts.push(Buffer.from(`TAKER   : ${orderTakerName}\n`, 'ascii'));
+  parts.push(Buffer.from(`  INVOICE : ${invoiceLabel}\n`, 'ascii'));
+  parts.push(Buffer.from(`  TAKER   : ${orderTakerName}\n`, 'ascii'));
   if (isDuplicate) {
-    parts.push(Buffer.from(`COPY    : DUPLICATE (REPRINT)\n`, 'ascii'));
+    parts.push(Buffer.from(`  COPY    : DUPLICATE (REPRINT)\n`, 'ascii'));
   }
   if (isAdd) {
-    parts.push(Buffer.from(`TYPE    : + ITEM ADDED\n`, 'ascii'));
+    parts.push(Buffer.from(`  TYPE    : + ITEM ADDED\n`, 'ascii'));
   } else if (isMinus) {
-    parts.push(Buffer.from(`TYPE    : X ITEM CANCELLED\n`, 'ascii'));
+    parts.push(Buffer.from(`  TYPE    : X ITEM CANCELLED\n`, 'ascii'));
   }
 
   const dateStr = new Date(ticket.timePlaced || Date.now()).toLocaleString('en-PK', {
@@ -424,21 +458,21 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
     month: 'short',
   });
   parts.push(Buffer.from(esc + '!\x08', 'ascii')); // Crisp Bold Font A
-  parts.push(Buffer.from(`Time: ${dateStr}`.padEnd(26) + `Qty: ${isMinus ? '-' : isAdd ? '+' : ''}${totalQty}\n`, 'ascii'));
+  parts.push(Buffer.from(`  Time: ${dateStr}`.padEnd(28) + `Qty: ${isMinus ? '-' : isAdd ? '+' : ''}${totalQty}\n`, 'ascii'));
 
   const orderNoteText = sanitizeThermalAscii(ticket.notes || ticket.orderNotes || '');
   if (orderNoteText) {
-    parts.push(Buffer.from('----------------------------------------\n', 'ascii'));
+    parts.push(Buffer.from('  ----------------------------------------\n', 'ascii'));
     parts.push(Buffer.from(esc + '!\x18', 'ascii')); // Double-Height + Bold
-    const noteLines = wrapThermalText(`ORDER NOTE: ${orderNoteText}`, 38);
+    const noteLines = wrapThermalText(`ORDER NOTE: ${orderNoteText}`, 36);
     for (const nl of noteLines) {
-      parts.push(Buffer.from(`${nl}\n`, 'ascii'));
+      parts.push(Buffer.from(`  ${nl}\n`, 'ascii'));
     }
     parts.push(Buffer.from(esc + '!\x08', 'ascii'));
   }
-  parts.push(Buffer.from('========================================\n', 'ascii'));
-  parts.push(Buffer.from('QTY   ITEM DESCRIPTION\n', 'ascii'));
-  parts.push(Buffer.from('----------------------------------------\n', 'ascii'));
+  parts.push(Buffer.from('  ========================================\n', 'ascii'));
+  parts.push(Buffer.from('  QTY   ITEM DESCRIPTION\n', 'ascii'));
+  parts.push(Buffer.from('  ----------------------------------------\n', 'ascii'));
 
   // 4. CRISP LARGE ITEMS LIST (Full word-wrap so Half/Full/Variant is NEVER cut off!)
   for (const item of activeItems) {
@@ -446,35 +480,35 @@ function buildEscPosKotBuffer(ticket, station = 'all') {
     const qtyStr = qtyPrefix.padEnd(6);
     const stationBadge = (station === 'all' && item.station === 'juice') ? ' [J]' : '';
     const fullItemTitle = `${item.name || ''}${stationBadge}`;
-    const wrappedName = wrapThermalText(fullItemTitle, 32);
+    const wrappedName = wrapThermalText(fullItemTitle, 30);
 
     parts.push(Buffer.from(esc + '!\x18', 'ascii')); // Double-Height + Bold
-    parts.push(Buffer.from(`${qtyStr}${wrappedName[0]}\n`, 'ascii'));
+    parts.push(Buffer.from(`  ${qtyStr}${wrappedName[0]}\n`, 'ascii'));
     for (let wi = 1; wi < wrappedName.length; wi++) {
-      parts.push(Buffer.from(`      ${wrappedName[wi]}\n`, 'ascii'));
+      parts.push(Buffer.from(`        ${wrappedName[wi]}\n`, 'ascii'));
     }
 
     if (isAdd) {
       parts.push(Buffer.from(esc + '!\x08', 'ascii'));
-      parts.push(Buffer.from('      >>> [ + ITEM ADDED ] <<<\n', 'ascii'));
+      parts.push(Buffer.from('        >>> [ + ITEM ADDED ] <<<\n', 'ascii'));
     } else if (isMinus) {
       parts.push(Buffer.from(esc + '!\x08', 'ascii'));
-      parts.push(Buffer.from('      >>> [ X ITEM CANCELLED ] <<<\n', 'ascii'));
+      parts.push(Buffer.from('        >>> [ X ITEM CANCELLED ] <<<\n', 'ascii'));
     }
 
     const itemNoteText = sanitizeThermalAscii(item.notes || item.specialInstructions || '');
     if (itemNoteText) {
       parts.push(Buffer.from(esc + '!\x18', 'ascii')); // Double-Height + Bold so chefs NEVER miss item instructions
-      const itemNoteLines = wrapThermalText(`>> NOTE: ${itemNoteText}`, 34);
+      const itemNoteLines = wrapThermalText(`>> NOTE: ${itemNoteText}`, 32);
       for (const inl of itemNoteLines) {
-        parts.push(Buffer.from(`   ${inl}\n`, 'ascii'));
+        parts.push(Buffer.from(`     ${inl}\n`, 'ascii'));
       }
       parts.push(Buffer.from(esc + '!\x08', 'ascii'));
     }
   }
 
   parts.push(Buffer.from(esc + '!\x08', 'ascii'));
-  parts.push(Buffer.from('========================================\n', 'ascii'));
+  parts.push(Buffer.from('  ========================================\n', 'ascii'));
 
   // Footer: Centered & Bold (NOTE: \x08 is Bold in Font A — never \x01 which switched to tiny blurry Font B!)
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
@@ -650,8 +684,6 @@ function buildEscPosBillBuffer(invoice) {
   parts.push(Buffer.from(esc + 'M\x00', 'ascii'));
   parts.push(Buffer.from(esc + 'E\x01', 'ascii'));
   parts.push(Buffer.from(esc + 'G\x01', 'ascii'));
-  parts.push(Buffer.from(gs + 'L\x20\x00', 'ascii')); // 32 dots left margin (universal 512-dot safe centering)
-  parts.push(Buffer.from(gs + 'W\xe0\x01', 'ascii')); // 480 dots print area (32+480=512 fits all 80mm heads!)
 
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
   if (isUnpaid) {
@@ -743,7 +775,7 @@ function buildEscPosBillBuffer(invoice) {
     parts.push(Buffer.from('------------------------------------\n', 'ascii'));
   }
   parts.push(Buffer.from(esc + 'a\x01', 'ascii'));
-  parts.push(Buffer.from('Thank you for dining with Kanaf!\n', 'ascii'));
+  parts.push(Buffer.from('Thank you for visiting Kanaf Sweets & Bakers!\n', 'ascii'));
   parts.push(Buffer.from('Powered & Designed by Nizaam Digital Solution\n\n\n\n', 'ascii'));
   parts.push(Buffer.from(gs + 'V\x00', 'ascii'));
 
@@ -799,7 +831,7 @@ function enqueueForPrinterEndpoint(endpointKey, taskFn) {
     if (tcpPrinterQueues.get(endpointKey) === next) {
       tcpPrinterQueues.delete(endpointKey);
     }
-  });
+  }).catch(() => {});
   return next;
 }
 
